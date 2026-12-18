@@ -6,6 +6,7 @@
 package org.fcitx.fcitx5.android.input.candidates
 
 import android.content.Context
+import android.graphics.Typeface
 import androidx.core.text.buildSpannedString
 import androidx.core.text.color
 import org.fcitx.fcitx5.android.core.CandidateWord
@@ -25,7 +26,7 @@ class CandidateItemUi(override val ctx: Context, val theme: Theme) : Ui {
 
     private val text = view(::AutoScaleTextView) {
         scaleMode = AutoScaleTextView.Mode.Proportional
-        textSize = 20f // sp
+        textSize = 18.5f // sp
         isSingleLine = true
         gravity = gravityCenter
         setTextColor(theme.candidateTextColor)
@@ -44,9 +45,10 @@ class CandidateItemUi(override val ctx: Context, val theme: Theme) : Ui {
         })
     }
 
-    fun updateCandidate(candidate: CandidateWord) {
-        val fg = theme.candidateTextColor
+    fun updateCandidate(candidate: CandidateWord, highlighted: Boolean = false) {
+        val fg = if (highlighted) theme.accentKeyBackgroundColor else theme.candidateTextColor
         val altFg = theme.candidateCommentColor
+        text.typeface = if (highlighted) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         text.text = buildSpannedString {
             color(fg) {
                 append(candidate.text)

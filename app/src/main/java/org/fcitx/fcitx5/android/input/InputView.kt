@@ -34,6 +34,7 @@ import org.fcitx.fcitx5.android.input.candidates.horizontal.HorizontalCandidateC
 import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardHeightPercentBase.DisplayMetrics
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardHeightPercentBase.RealSize
+import org.fcitx.fcitx5.android.input.keyboard.KeyboardHeightOverlay
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardWindow
 import org.fcitx.fcitx5.android.input.picker.emojiPicker
 import org.fcitx.fcitx5.android.input.picker.emoticonPicker
@@ -56,6 +57,7 @@ import splitties.views.dsl.constraintlayout.constraintLayout
 import splitties.views.dsl.constraintlayout.endOfParent
 import splitties.views.dsl.constraintlayout.endToStartOf
 import splitties.views.dsl.constraintlayout.lParams
+import splitties.views.dsl.constraintlayout.matchConstraints
 import splitties.views.dsl.constraintlayout.startOfParent
 import splitties.views.dsl.constraintlayout.startToEndOf
 import splitties.views.dsl.constraintlayout.topOfParent
@@ -154,25 +156,29 @@ class InputView(
         keyboardHeightPercentBase,
     )
 
+    private fun keyboardHeightBasePx(): Int {
+        val baseType = keyboardHeightPercentBase.getValue()
+        return when (baseType) {
+            DisplayMetrics -> resources.displayMetrics.heightPixels
+            RealSize -> Point().also {
+                @Suppress("DEPRECATION")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    context.display
+                } else {
+                    context.windowManager.defaultDisplay
+                }.getRealSize(it)
+            }.y
+        }
+    }
+
     private val keyboardHeightPx: Int
         get() {
-            val baseType = keyboardHeightPercentBase.getValue()
-            val base = when (baseType) {
-                DisplayMetrics -> resources.displayMetrics.heightPixels
-                RealSize -> Point().also {
-                    @Suppress("DEPRECATION")
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        context.display
-                    } else {
-                        context.windowManager.defaultDisplay
-                    }.getRealSize(it)
-                }.y
-            }
+            val base = keyboardHeightBasePx()
             val percent = when (resources.configuration.orientation) {
                 Configuration.ORIENTATION_LANDSCAPE -> keyboardHeightPercentLandscape
                 else -> keyboardHeightPercent
             }.getValue()
-            Timber.d("keyboardHeightPx get(): baseType=${baseType}, base=${base}, percent=${percent}")
+            Timber.d("keyboardHeightPx get(): base=$base, percent=$percent")
             return base * percent / 100
         }
 
@@ -202,6 +208,20 @@ class InputView(
     }
 
     val keyboardView: View
+
+    private val heightOverlay: KeyboardHeightOverlay by lazy {
+        KeyboardHeightOverlay(themedContext, theme) {
+            keyboardHeightBasePx()
+        }
+    }
+
+    fun showHeightResizeOverlay() {
+        heightOverlay.show()
+    }
+
+    fun hideHeightResizeOverlay() {
+        heightOverlay.hide()
+    }
 
     init {
         // MUST call before any operation
@@ -258,6 +278,12 @@ class InputView(
                 startToEndOf(leftPaddingSpace)
                 endToStartOf(rightPaddingSpace)
                 bottomOfParent()
+            })
+            add(heightOverlay, lParams(matchParent, matchConstraints) {
+                topOfParent()
+                above(bottomPaddingSpace)
+                startOfParent()
+                endOfParent()
             })
         }
 
@@ -329,6 +355,7 @@ class InputView(
      * called when [InputView] is about to show, or restart
      */
     fun startInput(info: EditorInfo, capFlags: CapabilityFlags, restarting: Boolean = false) {
+        hideHeightResizeOverlay()
         broadcaster.onStartInput(info, capFlags)
         returnKeyDrawable.updateDrawableOnEditorInfo(info)
         if (focusChangeResetKeyboard || !restarting) {

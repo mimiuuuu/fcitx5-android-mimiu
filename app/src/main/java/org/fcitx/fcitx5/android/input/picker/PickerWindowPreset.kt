@@ -5,27 +5,11 @@
 package org.fcitx.fcitx5.android.input.picker
 
 import org.fcitx.fcitx5.android.R
-import org.fcitx.fcitx5.android.input.keyboard.ImageLayoutSwitchKey
 import org.fcitx.fcitx5.android.input.keyboard.ImagePickerSwitchKey
-import org.fcitx.fcitx5.android.input.keyboard.NumberKeyboard
-import org.fcitx.fcitx5.android.input.keyboard.TextPickerSwitchKey
 
-fun symbolPicker(): PickerWindow = PickerWindow(
-    key = PickerWindow.Key.Symbol,
-    data = PickerData.Symbol,
-    density = PickerPageUi.Density.High,
-    switchKey = ImageLayoutSwitchKey(R.drawable.ic_number_pad, NumberKeyboard.Name)
-)
+fun symbolPicker(): LockableSymbolWindow = LockableSymbolWindow()
 
-fun emojiPicker(): PickerWindow = PickerWindow(
-    key = PickerWindow.Key.Emoji,
-    data = PickerData.Emoji,
-    density = PickerPageUi.Density.Medium,
-    switchKey = TextPickerSwitchKey(":-)", PickerWindow.Key.Emoticon),
-    popupPreview = false,
-    followKeyBorder = false,
-    policy = EmojiPickerPolicy()
-)
+fun emojiPicker(): EmojiPanelWindow = EmojiPanelWindow()
 
 fun emoticonPicker(): PickerWindow = PickerWindow(
     key = PickerWindow.Key.Emoticon,

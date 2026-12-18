@@ -321,4 +321,13 @@
     <string name="keyboard_height_percent_base">键盘高度百分比</string>
     <string name="display_metrics">显示指标 (Resources.getDisplayMetrics)</string>
     <string name="real_size">真实尺寸 (Display.getRealSize)</string>
+    <string name="punctuation_pos_top_center">顶部居中</string>
+    <string name="space_swipe_behavior">空格键左右划动行为</string>
+    <string name="space_swipe_switch_language">切换语言（中/日/韩）</string>
+    <string name="symbol_panel_return">返回</string>
+    <string name="symbol_panel_lock">锁定符号面板</string>
+    <string name="follow_system_time_day_night">跟随系统时间切换日夜模式</string>
+    <string name="follow_system_time_day_night_summary">19:00–07:00 自动夜间模式，07:00–19:00 自动白天模式</string>
+    <string name="adjust_keyboard_height">调整键盘高度</string>
+    <string name="emoji_panel">表情</string>
 </resources>

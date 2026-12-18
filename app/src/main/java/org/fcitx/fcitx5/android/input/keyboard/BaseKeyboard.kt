@@ -57,11 +57,11 @@ abstract class BaseKeyboard(
     private val expandKeypressArea by prefs.keyboard.expandKeypressArea
     private val swipeSymbolDirection by prefs.keyboard.swipeSymbolDirection
 
-    private val spaceSwipeMoveCursor = prefs.keyboard.spaceSwipeMoveCursor
+    private val spaceSwipeBehavior = prefs.keyboard.spaceSwipeBehavior
     private val spaceKeys = mutableListOf<KeyView>()
-    private val spaceSwipeChangeListener = ManagedPreference.OnChangeListener<Boolean> { _, v ->
+    private val spaceSwipeChangeListener = ManagedPreference.OnChangeListener<SpaceSwipeBehavior> { _, v ->
         spaceKeys.forEach {
-            it.swipeEnabled = v
+            applySpaceSwipeBehavior(it, v)
         }
     }
 
@@ -72,7 +72,8 @@ abstract class BaseKeyboard(
     var popupActionListener: PopupActionListener? = null
 
     private val selectionSwipeThreshold = dp(10f)
-    private val inputSwipeThreshold = dp(36f)
+    private val inputSwipeThreshold = dp(24f)
+    private val spaceLangSwipeThreshold = dp(32f)
 
     // a rather large threshold effectively disables swipe of the direction
     private val disabledSwipeThreshold = dp(800f)
@@ -141,11 +142,74 @@ abstract class BaseKeyboard(
                 centerHorizontally()
             })
         }
-        spaceSwipeMoveCursor.registerOnChangeListener(spaceSwipeChangeListener)
+        spaceSwipeBehavior.registerOnChangeListener(spaceSwipeChangeListener)
+    }
+
+    private fun applySpaceSwipeBehavior(view: KeyView, behavior: SpaceSwipeBehavior) {
+        when (behavior) {
+            SpaceSwipeBehavior.SwitchLanguage -> {
+                view.swipeEnabled = true
+                view.swipeRepeatEnabled = false
+                view.swipeThresholdX = spaceLangSwipeThreshold
+                view.swipeThresholdY = disabledSwipeThreshold
+                var triggered = false
+                view.onGestureListener = OnGestureListener { v, event ->
+                    when (event.type) {
+                        GestureType.Down -> {
+                            triggered = false
+                            false
+                        }
+                        GestureType.Move -> {
+                            if (!triggered && event.countX != 0) {
+                                triggered = true
+                                onAction(KeyAction.SpaceSwipeLangSwitchAction(forward = event.countX > 0))
+                                InputFeedbacks.hapticFeedback(v)
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        GestureType.Up -> {
+                            triggered = false
+                            false
+                        }
+                    }
+                }
+            }
+            SpaceSwipeBehavior.MoveCursor -> {
+                view.swipeEnabled = true
+                view.swipeRepeatEnabled = true
+                view.swipeThresholdX = selectionSwipeThreshold
+                view.swipeThresholdY = disabledSwipeThreshold
+                view.onGestureListener = OnGestureListener { v, event ->
+                    when (event.type) {
+                        GestureType.Move -> when (val count = event.countX) {
+                            0 -> false
+                            else -> {
+                                val sym =
+                                    if (count > 0) FcitxKeyMapping.FcitxKey_Right else FcitxKeyMapping.FcitxKey_Left
+                                val action = KeyAction.SymAction(KeySym(sym), KeyStates.Virtual)
+                                repeat(count.absoluteValue) {
+                                    onAction(action)
+                                    if (hapticOnRepeat) InputFeedbacks.hapticFeedback(v)
+                                }
+                                true
+                            }
+                        }
+                        else -> false
+                    }
+                }
+            }
+            SpaceSwipeBehavior.Disabled -> {
+                view.swipeEnabled = false
+                view.onGestureListener = null
+            }
+        }
     }
 
     private fun createKeyView(def: KeyDef): KeyView {
         return when (def.appearance) {
+            is KeyDef.Appearance.CnEnSwitch -> CnEnKeyView(context, theme, def.appearance)
             is KeyDef.Appearance.AltText -> AltTextKeyView(context, theme, def.appearance)
             is KeyDef.Appearance.ImageText -> ImageTextKeyView(context, theme, def.appearance)
             is KeyDef.Appearance.Text -> TextKeyView(context, theme, def.appearance)
@@ -160,28 +224,7 @@ abstract class BaseKeyboard(
             }
             if (def is SpaceKey) {
                 spaceKeys.add(this)
-                swipeEnabled = spaceSwipeMoveCursor.getValue()
-                swipeRepeatEnabled = true
-                swipeThresholdX = selectionSwipeThreshold
-                swipeThresholdY = disabledSwipeThreshold
-                onGestureListener = OnGestureListener { view, event ->
-                    when (event.type) {
-                        GestureType.Move -> when (val count = event.countX) {
-                            0 -> false
-                            else -> {
-                                val sym =
-                                    if (count > 0) FcitxKeyMapping.FcitxKey_Right else FcitxKeyMapping.FcitxKey_Left
-                                val action = KeyAction.SymAction(KeySym(sym), KeyStates.Virtual)
-                                repeat(count.absoluteValue) {
-                                    onAction(action)
-                                    if (hapticOnRepeat) InputFeedbacks.hapticFeedback(view)
-                                }
-                                true
-                            }
-                        }
-                        else -> false
-                    }
-                }
+                applySpaceSwipeBehavior(this, spaceSwipeBehavior.getValue())
             } else if (def is BackspaceKey) {
                 swipeEnabled = true
                 swipeRepeatEnabled = true
@@ -496,6 +539,10 @@ abstract class BaseKeyboard(
     }
 
     open fun onInputMethodUpdate(ime: InputMethodEntry) {
+        // do nothing by default
+    }
+
+    open fun onPreeditEmptyStateUpdate(empty: Boolean) {
         // do nothing by default
     }
 

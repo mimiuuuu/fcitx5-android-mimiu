@@ -321,4 +321,13 @@
     <string name="keyboard_height_percent_base">Keyboard height percent base</string>
     <string name="display_metrics">Display metrics (Resources.getDisplayMetrics)</string>
     <string name="real_size">Real size (Display.getRealSize)</string>
+    <string name="punctuation_pos_top_center">Top Center</string>
+    <string name="space_swipe_behavior">Space key swipe behavior</string>
+    <string name="space_swipe_switch_language">Switch language (CN/JP/KR)</string>
+    <string name="symbol_panel_return">Return</string>
+    <string name="symbol_panel_lock">Lock symbol panel</string>
+    <string name="follow_system_time_day_night">Follow system time for day/night</string>
+    <string name="follow_system_time_day_night_summary">Night theme 19:00–07:00, Day theme 07:00–19:00</string>
+    <string name="adjust_keyboard_height">Adjust keyboard height</string>
+    <string name="emoji_panel">Emoji</string>
 </resources>

@@ -21,6 +21,8 @@ import org.fcitx.fcitx5.android.input.broadcast.ReturnKeyDrawableComponent
 import org.fcitx.fcitx5.android.input.dependency.fcitx
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
 import org.fcitx.fcitx5.android.input.dependency.theme
+import org.fcitx.fcitx5.android.input.picker.EmojiPanelWindow
+import org.fcitx.fcitx5.android.input.picker.LockableSymbolWindow
 import org.fcitx.fcitx5.android.input.picker.PickerWindow
 import org.fcitx.fcitx5.android.input.popup.PopupActionListener
 import org.fcitx.fcitx5.android.input.popup.PopupComponent
@@ -54,13 +56,13 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
         slideEdge = Gravity.BOTTOM
     }.takeIf {
         // disable animation switching between picker
-        lastWindow !is PickerWindow
+        lastWindow !is PickerWindow && lastWindow !is LockableSymbolWindow && lastWindow !is EmojiPanelWindow
     }
 
     override fun exitAnimation(nextWindow: InputWindow) =
         super.exitAnimation(nextWindow).takeIf {
             // disable animation switching between picker
-            nextWindow !is PickerWindow
+            nextWindow !is PickerWindow && nextWindow !is LockableSymbolWindow && nextWindow !is EmojiPanelWindow
         }
 
     private lateinit var keyboardView: FrameLayout
@@ -72,6 +74,7 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
         )
     }
     private var currentKeyboardName = ""
+    private var lastMainLayoutName = TextKeyboard.Name
     private var lastSymbolType: String by AppPrefs.getInstance().internal.lastSymbolLayout
 
     private val currentKeyboard: BaseKeyboard? get() = keyboards[currentKeyboardName]
@@ -120,6 +123,7 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
         val target = to.ifEmpty { lastSymbolType }
         ContextCompat.getMainExecutor(service).execute {
             if (keyboards.containsKey(target)) {
+                lastMainLayoutName = target
                 if (remember && target != TextKeyboard.Name) {
                     lastSymbolType = target
                 }
@@ -138,6 +142,13 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
         }
     }
 
+    fun returnFromSymbolPanel() {
+        switchLayout(lastMainLayoutName, remember = false)
+        ContextCompat.getMainExecutor(service).execute {
+            windowManager.attachWindow(KeyboardWindow)
+        }
+    }
+
     override fun onStartInput(info: EditorInfo, capFlags: CapabilityFlags) {
         val targetLayout = when (info.inputType and InputType.TYPE_MASK_CLASS) {
             InputType.TYPE_CLASS_NUMBER -> NumberKeyboard.Name
@@ -149,6 +160,10 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
 
     override fun onImeUpdate(ime: InputMethodEntry) {
         currentKeyboard?.onInputMethodUpdate(ime)
+    }
+
+    override fun onPreeditEmptyStateUpdate(empty: Boolean) {
+        currentKeyboard?.onPreeditEmptyStateUpdate(empty)
     }
 
     override fun onPunctuationUpdate(mapping: Map<String, String>) {

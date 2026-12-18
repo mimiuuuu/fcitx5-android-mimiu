@@ -338,4 +338,99 @@ object PickerData {
             "⁄(⁄ ⁄•⁄ω⁄•⁄ ⁄)⁄", "(╬ﾟдﾟ)▄︻┻┳═一", "･*･:≡(　ε:)", "¯\\_(ツ)_/¯"
         )
     )
+
+    data class SymbolCategory(
+        val label: String,
+        val items: Array<String>,
+        val spanCount: Int = 4,
+        val isRecent: Boolean = false
+    )
+
+    val SymbolPanelCategories: List<SymbolCategory> by lazy {
+        listOf(
+            SymbolCategory(
+                label = "最近",
+                items = emptyArray(),
+                spanCount = 4,
+                isRecent = true
+            ),
+            SymbolCategory(
+                label = "中文",
+                items = arrayOf(
+                    "“”", "《》", "〈〉", "〔〕",
+                    "*", "&", "[]", "【】",
+                    "·", "`", "#", "￥",
+                    "%", "ˇ", "•", "+",
+                    "，", "。", "、", "？",
+                    "！", "：", "；", "……",
+                    "——", "‘’", "（）", "「」",
+                    "『』", "～", "—", "｜",
+                    "＝", "－", "／", "＼"
+                ),
+                spanCount = 4
+            ),
+            SymbolCategory(
+                label = "英文",
+                items = arrayOf(
+                    ",", "?", "!", ":",
+                    "\"", ";", "'", "~",
+                    "(", ")", "<", ">",
+                    "()", "[]", "{}", "<>",
+                    "/", "\\", "@", "#",
+                    "$", "%", "^", "&",
+                    "*", "-", "_", "+",
+                    "=", "|", "`", "."
+                ),
+                spanCount = 4
+            ),
+            SymbolCategory(
+                label = "表情",
+                items = (listOf(
+                    "(●—●)", "(づ ●─● )づ", "_(:3」∠)_", "(๑>؂<๑)",
+                    "ԅ(¯ㅂ¯ԅ)", "(｡ò ∀ ó｡)", "～(￣▽￣～)~", "(-̀_-́)",
+                    "(￣▽￣)ノ", "(´・ω・`)", "(╯°口°)╯(┴—┴", "╮(￣▽￣)╭",
+                    "o(*￣▽￣*)o", "(≧∇≦)ﾉ", "(*^▽^*)", "(╥﹏╥)",
+                    "(๑•̀ㅂ•́)و✧", "ヽ(✿ﾟ▽ﾟ)ノ", "(⌒▽⌒)", "¯\\_(ツ)_/¯"
+                ) + Emoticon.flatMap { it.second.toList() }).distinct().toTypedArray(),
+                spanCount = 2
+            ),
+            SymbolCategory(
+                label = "网络",
+                items = arrayOf(
+                    ".", "/", "@", "www.",
+                    ".com", ".cn", ".net", ".org",
+                    "http://", "https://", "ftp://", "blog.",
+                    "bbs.", "wap.", "@qq.com", "@gmail.com",
+                    "@163.com", "@126.com", ".edu", ".gov",
+                    ".io", ".me", ".top", ".xyz"
+                ),
+                spanCount = 3
+            ),
+            SymbolCategory(
+                label = "数学",
+                items = Symbol[3].second,
+                spanCount = 4
+            ),
+            SymbolCategory(
+                label = "序号",
+                items = Symbol[4].second,
+                spanCount = 4
+            ),
+            SymbolCategory(
+                label = "箭头",
+                items = Symbol[2].second,
+                spanCount = 4
+            ),
+            SymbolCategory(
+                label = "特殊",
+                items = Symbol[5].second,
+                spanCount = 4
+            ),
+            SymbolCategory(
+                label = "全角",
+                items = Symbol[6].second,
+                spanCount = 4
+            )
+        )
+    }
 }

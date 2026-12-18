@@ -73,6 +73,7 @@ class IdleUi(
 
     val menuButton = ToolButton(ctx, R.drawable.ic_baseline_expand_more_24, theme).apply {
         iconRotation = menuButtonRotation
+        visibility = View.GONE
     }
 
     val hideKeyboardButton = ToolButton(ctx, R.drawable.ic_baseline_arrow_drop_down_24, theme)
@@ -144,6 +145,7 @@ class IdleUi(
     }
 
     private fun updateMenuButtonIcon() {
+        menuButton.visibility = if (inPrivate) View.VISIBLE else View.GONE
         menuButton.setIcon(
             if (inPrivate) R.drawable.ic_view_private
             else R.drawable.ic_baseline_expand_more_24

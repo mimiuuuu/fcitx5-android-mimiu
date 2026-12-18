@@ -17,8 +17,10 @@ import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
+import android.widget.LinearLayout
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import androidx.annotation.FloatRange
@@ -308,12 +310,16 @@ class AltTextKeyView(ctx: Context, theme: Theme, def: KeyDef.Appearance.AltText)
         mainText.updateLayoutParams<ConstraintLayout.LayoutParams> {
             // reset
             topMargin = 0
+            bottomMargin = 0
+            topToBottom = unset
             bottomToTop = unset
             // set
             topToTop = parentId
             bottomToBottom = parentId
         }
         altText.visibility = View.VISIBLE
+        altText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.666667f)
+        altText.alpha = 1f
         altText.updateLayoutParams<ConstraintLayout.LayoutParams> {
             // reset
             bottomToBottom = unset; bottomMargin = 0
@@ -324,15 +330,38 @@ class AltTextKeyView(ctx: Context, theme: Theme, def: KeyDef.Appearance.AltText)
         }
     }
 
+    private fun applyTopCenterAltTextPosition() {
+        altText.visibility = View.VISIBLE
+        altText.includeFontPadding = false
+        altText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f)
+        altText.alpha = 0.72f
+        altText.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            bottomToBottom = unset; bottomMargin = 0
+            topToTop = parentId; topMargin = vMargin + dp(2)
+            leftToLeft = parentId
+            rightToRight = parentId; rightMargin = 0
+        }
+        mainText.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            topToTop = unset
+            bottomToTop = unset
+            topToBottom = altText.existingOrNewId; topMargin = dp(-1)
+            bottomToBottom = parentId; bottomMargin = vMargin + dp(2)
+        }
+    }
+
     private fun applyBottomAltTextPosition() {
         mainText.updateLayoutParams<ConstraintLayout.LayoutParams> {
             // reset
+            topToBottom = unset
             bottomToBottom = unset
+            bottomMargin = 0
             // set
             topToTop = parentId; topMargin = vMargin
             bottomToTop = altText.existingOrNewId
         }
         altText.visibility = View.VISIBLE
+        altText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10.666667f)
+        altText.alpha = 1f
         altText.updateLayoutParams<ConstraintLayout.LayoutParams> {
             // reset
             topToTop = unset; topMargin = 0
@@ -348,6 +377,8 @@ class AltTextKeyView(ctx: Context, theme: Theme, def: KeyDef.Appearance.AltText)
         mainText.updateLayoutParams<ConstraintLayout.LayoutParams> {
             // reset
             topMargin = 0
+            bottomMargin = 0
+            topToBottom = unset
             bottomToTop = unset
             // set
             topToTop = parentId
@@ -363,6 +394,10 @@ class AltTextKeyView(ctx: Context, theme: Theme, def: KeyDef.Appearance.AltText)
                 else -> applyBottomAltTextPosition()
             }
             PunctuationPosition.TopRight -> applyTopRightAltTextPosition()
+            PunctuationPosition.TopCenter -> when (orientation) {
+                Configuration.ORIENTATION_LANDSCAPE -> applyTopRightAltTextPosition()
+                else -> applyTopCenterAltTextPosition()
+            }
             PunctuationPosition.None -> applyNoAltTextPosition()
         }
     }
@@ -372,6 +407,62 @@ class AltTextKeyView(ctx: Context, theme: Theme, def: KeyDef.Appearance.AltText)
             return
         }
         applyLayout(newConfig.orientation)
+    }
+}
+
+@SuppressLint("ViewConstructor")
+class CnEnKeyView(ctx: Context, theme: Theme, def: KeyDef.Appearance.CnEnSwitch) :
+    KeyView(ctx, theme, def) {
+    val primaryText = view(::AutoScaleTextView) {
+        isClickable = false
+        isFocusable = false
+        background = null
+        includeFontPadding = false
+        text = "中"
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f)
+        textDirection = View.TEXT_DIRECTION_FIRST_STRONG_LTR
+        setTextColor(theme.altKeyTextColor)
+    }
+
+    val secondaryText = view(::AutoScaleTextView) {
+        isClickable = false
+        isFocusable = false
+        background = null
+        includeFontPadding = false
+        text = "英"
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f)
+        alpha = 0.72f
+        textDirection = View.TEXT_DIRECTION_FIRST_STRONG_LTR
+        setTextColor(theme.altKeyTextColor)
+    }
+
+    init {
+        val stack = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            addView(primaryText, LinearLayout.LayoutParams(wrapContent, wrapContent))
+            addView(
+                secondaryText,
+                LinearLayout.LayoutParams(wrapContent, wrapContent).apply {
+                    topMargin = dp(1)
+                }
+            )
+        }
+        appearanceView.apply {
+            add(stack, lParams(wrapContent, wrapContent) {
+                centerInParent()
+            })
+        }
+    }
+
+    fun setEnglishActive(isEnglish: Boolean) {
+        if (isEnglish) {
+            primaryText.text = "英"
+            secondaryText.text = "中"
+        } else {
+            primaryText.text = "中"
+            secondaryText.text = "英"
+        }
     }
 }
 

@@ -40,4 +40,12 @@ sealed class KeyAction {
     data class PickerSwitchAction(val key: PickerWindow.Key? = null) : KeyAction()
 
     data object SpaceLongPressAction : KeyAction()
+
+    data class SpaceSwipeLangSwitchAction(val forward: Boolean) : KeyAction()
+
+    data object ToggleCnEnAction : KeyAction()
+
+    data class SubSymbolAction(val baseKey: String) : KeyAction()
+
+    data object BottomLeftSwitchAction : KeyAction()
 }

@@ -6,6 +6,58 @@ package org.fcitx.fcitx5.android.data.theme
 
 object ThemePreset {
 
+    val ModernLight = Theme.Builtin(
+        name = "ModernLight",
+        isDark = false,
+        backgroundColor = 0xffeaedf2,
+        barColor = 0xfff1f3f7,
+        keyboardColor = 0xffeaedf2,
+        keyBackgroundColor = 0xffffffff,
+        keyTextColor = 0xff1c2431,
+        candidateTextColor = 0xff1c2431,
+        candidateLabelColor = 0xff1c2431,
+        candidateCommentColor = 0xff758195,
+        altKeyBackgroundColor = 0xffd7dde6,
+        altKeyTextColor = 0xff5a6578,
+        accentKeyBackgroundColor = 0xff2563eb,
+        accentKeyTextColor = 0xffffffff,
+        keyPressHighlightColor = 0x18000000,
+        keyShadowColor = 0xffc4ccd8,
+        popupBackgroundColor = 0xffffffff,
+        popupTextColor = 0xff1c2431,
+        spaceBarColor = 0xffffffff,
+        dividerColor = 0x1a1c2431,
+        clipboardEntryColor = 0xffffffff,
+        genericActiveBackgroundColor = 0xff2563eb,
+        genericActiveForegroundColor = 0xffffffff
+    )
+
+    val ModernDark = Theme.Builtin(
+        name = "ModernDark",
+        isDark = true,
+        backgroundColor = 0xff191a1e,
+        barColor = 0xff1f2126,
+        keyboardColor = 0xff191a1e,
+        keyBackgroundColor = 0xff33363d,
+        keyTextColor = 0xfff0f2f6,
+        candidateTextColor = 0xfff0f2f6,
+        candidateLabelColor = 0xfff0f2f6,
+        candidateCommentColor = 0xff8a909c,
+        altKeyBackgroundColor = 0xff25272d,
+        altKeyTextColor = 0xff9399a6,
+        accentKeyBackgroundColor = 0xff3b82f6,
+        accentKeyTextColor = 0xffffffff,
+        keyPressHighlightColor = 0x2cffffff,
+        keyShadowColor = 0xff101114,
+        popupBackgroundColor = 0xff3a3e47,
+        popupTextColor = 0xffffffff,
+        spaceBarColor = 0xff33363d,
+        dividerColor = 0x22ffffff,
+        clipboardEntryColor = 0xff2b2e35,
+        genericActiveBackgroundColor = 0xff3b82f6,
+        genericActiveForegroundColor = 0xffffffff
+    )
+
     val MaterialLight = Theme.Builtin(
         name = "MaterialLight",
         isDark = false,

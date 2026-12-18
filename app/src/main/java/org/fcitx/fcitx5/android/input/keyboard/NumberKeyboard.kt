@@ -23,40 +23,39 @@ class NumberKeyboard(
 
         val Layout: List<List<KeyDef>> = listOf(
             listOf(
-                NumPadKey("+", 0xffab, 23f, 0.15f, KeyDef.Appearance.Variant.Alternative),
-                NumPadKey("1", 0xffb1, 30f, 0f),
-                NumPadKey("2", 0xffb2, 30f, 0f),
-                NumPadKey("3", 0xffb3, 30f, 0f),
-                NumPadKey("/", 0xffaf, 23f, 0.15f, KeyDef.Appearance.Variant.Alternative),
+                NumPadKey("+", 0xffab, 23f, 0.16f, KeyDef.Appearance.Variant.Alternative),
+                NumPadKey("1", 0xffb1, 28f, 0f),
+                NumPadKey("2", 0xffb2, 28f, 0f),
+                NumPadKey("3", 0xffb3, 28f, 0f),
+                BackspaceKey(0.16f)
             ),
             listOf(
-                NumPadKey("-", 0xffad, 23f, 0.15f, KeyDef.Appearance.Variant.Alternative),
-                NumPadKey("4", 0xffb4, 30f, 0f),
-                NumPadKey("5", 0xffb5, 30f, 0f),
-                NumPadKey("6", 0xffb6, 30f, 0f),
-                MiniSpaceKey()
+                NumPadKey("-", 0xffad, 23f, 0.16f, KeyDef.Appearance.Variant.Alternative),
+                NumPadKey("4", 0xffb4, 28f, 0f),
+                NumPadKey("5", 0xffb5, 28f, 0f),
+                NumPadKey("6", 0xffb6, 28f, 0f),
+                NumPadKey("@", 0x0040, 22f, 0.16f, KeyDef.Appearance.Variant.Alternative)
             ),
             listOf(
-                NumPadKey("*", 0xffaa, 23f, 0.15f, KeyDef.Appearance.Variant.Alternative),
-                NumPadKey("7", 0xffb7, 30f, 0f),
-                NumPadKey("8", 0xffb8, 30f, 0f),
-                NumPadKey("9", 0xffb9, 30f, 0f),
-                BackspaceKey()
+                NumPadKey("*", 0xffaa, 23f, 0.16f, KeyDef.Appearance.Variant.Alternative),
+                NumPadKey("7", 0xffb7, 28f, 0f),
+                NumPadKey("8", 0xffb8, 28f, 0f),
+                NumPadKey("9", 0xffb9, 28f, 0f),
+                NumPadKey(".", 0xffae, 24f, 0.16f, KeyDef.Appearance.Variant.Alternative)
             ),
             listOf(
-                LayoutSwitchKey("ABC", TextKeyboard.Name),
-                NumPadKey(",", 0xffac, 23f, 0.1f, KeyDef.Appearance.Variant.Alternative),
-                LayoutSwitchKey("!?#", PickerWindow.Key.Symbol.name, 0.13333f, KeyDef.Appearance.Variant.AltForeground),
-                NumPadKey("0", 0xffb0, 30f, 0.23334f),
-                NumPadKey("=", 0xffbd, 23f, 0.13333f, KeyDef.Appearance.Variant.AltForeground),
-                NumPadKey(".", 0xffae, 23f, 0.1f, KeyDef.Appearance.Variant.Alternative),
-                ReturnKey()
+                LayoutSwitchKey("返回", TextKeyboard.Name, 0.15f),
+                NumPadKey("/", 0xffaf, 22f, 0.11f, KeyDef.Appearance.Variant.Alternative),
+                MiniSpaceKey(0.17f),
+                NumPadKey("0", 0xffb0, 28f, 0.22f),
+                TextPickerSwitchKey("符号", PickerWindow.Key.Symbol, 0.20f, KeyDef.Appearance.Variant.Alternative),
+                ReturnKey(0.15f)
             )
         )
     }
 
     val backspace: ImageKeyView by lazy { findViewById(R.id.button_backspace) }
-    val space: TextKeyView by lazy { findViewById(R.id.button_mini_space) }
+    val space: ImageKeyView by lazy { findViewById(R.id.button_mini_space) }
     val `return`: ImageKeyView by lazy { findViewById(R.id.button_return) }
 
     override fun onReturnDrawableUpdate(returnDrawable: Int) {

@@ -16,6 +16,7 @@ import org.fcitx.fcitx5.android.data.theme.ThemeManager.activeTheme
 import org.fcitx.fcitx5.android.utils.WeakHashSet
 import org.fcitx.fcitx5.android.utils.appContext
 import org.fcitx.fcitx5.android.utils.isDarkMode
+import java.util.Calendar
 
 object ThemeManager {
 
@@ -24,6 +25,8 @@ object ThemeManager {
     }
 
     val BuiltinThemes = listOf(
+        ThemePreset.ModernLight,
+        ThemePreset.ModernDark,
         ThemePreset.MaterialLight,
         ThemePreset.MaterialDark,
         ThemePreset.PixelLight,
@@ -35,7 +38,7 @@ object ThemeManager {
         ThemePreset.AMOLEDBlack,
     )
 
-    val DefaultTheme = ThemePreset.PixelDark
+    val DefaultTheme = ThemePreset.ModernDark
 
     private var monetThemes = listOf(ThemeMonet.getLight(), ThemeMonet.getDark())
 
@@ -113,12 +116,24 @@ object ThemeManager {
         prefs.normalModeTheme.setValue(theme)
     }
 
+    fun isNightTime(hourOfDay: Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)): Boolean =
+        hourOfDay >= 19 || hourOfDay < 7
+
     private fun evaluateActiveTheme(): Theme {
         return if (prefs.followSystemDayNightTheme.getValue()) {
-            if (isDarkMode) prefs.darkModeTheme else prefs.lightModeTheme
+            val useDark = if (prefs.followSystemTimeForDayNight.getValue()) {
+                isNightTime()
+            } else {
+                isDarkMode
+            }
+            if (useDark) prefs.darkModeTheme else prefs.lightModeTheme
         } else {
             prefs.normalModeTheme
         }.getValue()
+    }
+
+    fun refreshDayNightByTime() {
+        activeTheme = evaluateActiveTheme()
     }
 
     @Keep

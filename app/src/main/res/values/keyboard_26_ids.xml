@@ -7,4 +7,11 @@
     <item name="button_space" type="id"/>
     <item name="button_punctuation" type="id"/>
     <item name="button_return" type="id"/>
+    <item name="button_123" type="id"/>
+    <item name="button_cn_en" type="id"/>
+    <item name="button_comma" type="id"/>
+    <item name="button_period" type="id"/>
+    <item name="button_symbol" type="id"/>
+    <item name="button_jp_kr_emoji" type="id"/>
+    <item name="button_jp_prolong" type="id"/>
 </resources>

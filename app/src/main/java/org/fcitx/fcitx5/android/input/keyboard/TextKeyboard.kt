@@ -17,6 +17,7 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreference
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.input.popup.PopupAction
+import splitties.views.existingOrNewId
 import splitties.views.imageResource
 
 @SuppressLint("ViewConstructor")
@@ -26,6 +27,8 @@ class TextKeyboard(
 ) : BaseKeyboard(context, theme, Layout) {
 
     enum class CapsState { None, Once, Lock }
+
+    enum class LangMode { Chinese, English, Japanese, Korean }
 
     companion object {
         const val Name = "Text"
@@ -44,96 +47,224 @@ class TextKeyboard(
                 AlphabetKey("P", "0")
             ),
             listOf(
-                AlphabetKey("A", "@"),
-                AlphabetKey("S", "*"),
-                AlphabetKey("D", "+"),
-                AlphabetKey("F", "-"),
-                AlphabetKey("G", "="),
-                AlphabetKey("H", "/"),
-                AlphabetKey("J", "#"),
+                AlphabetKey("A", "~"),
+                AlphabetKey("S", "@"),
+                AlphabetKey("D", "#"),
+                AlphabetKey("F", "$"),
+                AlphabetKey("G", "%"),
+                AlphabetKey("H", "&"),
+                AlphabetKey("J", "*"),
                 AlphabetKey("K", "("),
-                AlphabetKey("L", ")")
+                AlphabetKey("L", ")"),
+                JpProlongKey()
             ),
             listOf(
                 CapsKey(),
                 AlphabetKey("Z", "'"),
-                AlphabetKey("X", ":"),
-                AlphabetKey("C", "\""),
-                AlphabetKey("V", "?"),
-                AlphabetKey("B", "!"),
-                AlphabetKey("N", "~"),
-                AlphabetKey("M", "\\"),
+                AlphabetKey("X", "/"),
+                AlphabetKey("C", "-"),
+                AlphabetKey("V", "_"),
+                AlphabetKey("B", ":"),
+                AlphabetKey("N", ";"),
+                AlphabetKey("M", "、"),
                 BackspaceKey()
             ),
             listOf(
-                LayoutSwitchKey("?123", ""),
-                CommaKey(0.1f, KeyDef.Appearance.Variant.Alternative),
-                LanguageKey(),
+                BottomLeftKey(0.14f),
+                CnEnSwitchKey(0.11f),
+                JpKrEmojiKey(0.11f),
+                PunctuationAltKey(",", "!", 0.09f, viewId = R.id.button_comma),
                 SpaceKey(),
-                SymbolKey(".", 0.1f, KeyDef.Appearance.Variant.Alternative),
-                ReturnKey()
+                PunctuationAltKey(".", "?", 0.09f, viewId = R.id.button_period),
+                SymbolPanelSwitchKey("符", 0.11f),
+                ReturnKey(0.14f)
             )
+        )
+
+        private val SubSymbolCommon = mapOf(
+            "Q" to "1", "W" to "2", "E" to "3", "R" to "4", "T" to "5",
+            "Y" to "6", "U" to "7", "I" to "8", "O" to "9", "P" to "0",
+            "A" to "~", "S" to "@", "D" to "#", "F" to "$", "G" to "%",
+            "H" to "&", "J" to "*", "K" to "(", "L" to ")",
+            "Z" to "'", "X" to "/", "C" to "-", "V" to "_",
+            "B" to ":", "N" to ";", "M" to "、"
+        )
+
+        private val SubSymbolEnglish = SubSymbolCommon + mapOf(
+            "A" to "!",
+            "M" to "?",
+            "," to "!",
+            "." to "?"
+        )
+
+        private val SubSymbolChinese = SubSymbolCommon + mapOf(
+            "," to "！",
+            "." to "？"
+        )
+
+        private val SubSymbolJapanese = SubSymbolCommon + mapOf(
+            "A" to "!",
+            "M" to "?",
+            "ー" to "&",
+            "," to "!",
+            "." to "？"
+        )
+
+        private val SubSymbolKorean = mapOf(
+            "Q" to "1", "W" to "2", "E" to "3", "R" to "4", "T" to "5",
+            "Y" to "6", "U" to "7", "I" to "8", "O" to "9", "P" to "0",
+            "A" to "@", "S" to "#", "D" to "₩", "F" to "_", "G" to "&",
+            "H" to "-", "J" to "+", "K" to "(", "L" to ")",
+            "Z" to "*", "X" to "\"", "C" to "'", "V" to ":",
+            "B" to ";", "N" to "!", "M" to "?",
+            "," to "!", "." to "?"
+        )
+
+        private val KoreanNormal = mapOf(
+            "Q" to "ㅂ", "W" to "ㅈ", "E" to "ㄷ", "R" to "ㄱ", "T" to "ㅅ",
+            "Y" to "ㅛ", "U" to "ㅕ", "I" to "ㅑ", "O" to "ㅐ", "P" to "ㅔ",
+            "A" to "ㅁ", "S" to "ㄴ", "D" to "ㅇ", "F" to "ㄹ", "G" to "ㅎ",
+            "H" to "ㅗ", "J" to "ㅓ", "K" to "ㅏ", "L" to "ㅣ",
+            "Z" to "ㅋ", "X" to "ㅌ", "C" to "ㅊ", "V" to "ㅍ",
+            "B" to "ㅠ", "N" to "ㅜ", "M" to "ㅡ"
+        )
+
+        private val KoreanShifted = KoreanNormal + mapOf(
+            "Q" to "ㅃ", "W" to "ㅉ", "E" to "ㄸ", "R" to "ㄲ", "T" to "ㅆ",
+            "O" to "ㅒ", "P" to "ㅖ"
         )
     }
 
     val caps: ImageKeyView by lazy { findViewById(R.id.button_caps) }
     val backspace: ImageKeyView by lazy { findViewById(R.id.button_backspace) }
-    val quickphrase: ImageKeyView by lazy { findViewById(R.id.button_quickphrase) }
-    val lang: ImageKeyView by lazy { findViewById(R.id.button_lang) }
+    val bottomLeftKey: TextKeyView by lazy { findViewById(R.id.button_123) }
+    val cnEnKey: CnEnKeyView by lazy { findViewById(R.id.button_cn_en) }
+    val jpKrEmojiKey: ImageKeyView by lazy { findViewById(R.id.button_jp_kr_emoji) }
+    val commaKey: AltTextKeyView by lazy { findViewById(R.id.button_comma) }
     val space: TextKeyView by lazy { findViewById(R.id.button_space) }
+    val periodKey: AltTextKeyView by lazy { findViewById(R.id.button_period) }
+    val symbolKey: TextKeyView by lazy { findViewById(R.id.button_symbol) }
+    val jpProlongKey: AltTextKeyView by lazy { findViewById(R.id.button_jp_prolong) }
     val `return`: ImageKeyView by lazy { findViewById(R.id.button_return) }
 
-    private val showLangSwitchKey = AppPrefs.getInstance().keyboard.showLangSwitchKey
+    private val spaceSwipeBehavior = AppPrefs.getInstance().keyboard.spaceSwipeBehavior
 
     @Keep
-    private val showLangSwitchKeyListener = ManagedPreference.OnChangeListener<Boolean> { _, v ->
-        updateLangSwitchKey(v)
+    private val spaceSwipeBehaviorListener = ManagedPreference.OnChangeListener<SpaceSwipeBehavior> { _, _ ->
+        updateSpaceBarLabel()
     }
 
     private val keepLettersUppercase by AppPrefs.getInstance().keyboard.keepLettersUppercase
 
-    init {
-        updateLangSwitchKey(showLangSwitchKey.getValue())
-        showLangSwitchKey.registerOnChangeListener(showLangSwitchKeyListener)
+    private val altTextKeys: List<AltTextKeyView> by lazy {
+        allViews.filterIsInstance(AltTextKeyView::class.java).toList()
     }
 
-    private val textKeys: List<TextKeyView> by lazy {
-        allViews.filterIsInstance(TextKeyView::class.java).toList()
+    private val altKeyByViewId: Map<Int, AltTextKeyView> by lazy {
+        altTextKeys.associateBy { it.existingOrNewId }
     }
 
     private var capsState: CapsState = CapsState.None
+    private var langMode: LangMode = LangMode.Chinese
+    private var currentIme: InputMethodEntry? = null
+    private var isPreeditEmpty: Boolean = true
+    private var punctuationMapping: Map<String, String> = mapOf()
 
-    private fun transformAlphabet(c: String): String {
-        return when (capsState) {
-            CapsState.None -> c.lowercase()
-            else -> c.uppercase()
-        }
+    init {
+        altKeyByViewId // assign unique view ids up front for popup lookup
+        spaceSwipeBehavior.registerOnChangeListener(spaceSwipeBehaviorListener)
+        updateUiForLangMode()
     }
 
-    private var punctuationMapping: Map<String, String> = mapOf()
-    private fun transformPunctuation(p: String) = punctuationMapping.getOrDefault(p, p)
+    private fun detectLangMode(ime: InputMethodEntry): LangMode = when {
+        ime.languageCode.startsWith("ja") || ime.uniqueName.contains("anthy", ignoreCase = true) -> LangMode.Japanese
+        ime.languageCode.startsWith("ko") || ime.uniqueName.contains("hangul", ignoreCase = true) -> LangMode.Korean
+        ime.uniqueName == "keyboard-us" || ime.languageCode.startsWith("en") -> LangMode.English
+        else -> LangMode.Chinese
+    }
+
+    private fun subSymbolFor(baseKey: String): String {
+        val map = when (langMode) {
+            LangMode.Chinese -> SubSymbolChinese
+            LangMode.English -> SubSymbolEnglish
+            LangMode.Japanese -> SubSymbolJapanese
+            LangMode.Korean -> SubSymbolKorean
+        }
+        return map[baseKey] ?: baseKey
+    }
+
+    private fun mainLabelFor(baseKey: String): String {
+        return when (baseKey) {
+            "," -> when (langMode) {
+                LangMode.Chinese -> "，"
+                LangMode.Japanese -> "、"
+                else -> ","
+            }
+            "." -> when (langMode) {
+                LangMode.Chinese, LangMode.Japanese -> "。"
+                else -> "."
+            }
+            "ー" -> "ー"
+            else -> if (baseKey.length == 1 && baseKey[0].isLetter()) {
+                when (langMode) {
+                    LangMode.Korean -> {
+                        val map = if (capsState == CapsState.None) KoreanNormal else KoreanShifted
+                        map[baseKey] ?: baseKey
+                    }
+                    LangMode.Chinese -> baseKey.uppercase()
+                    LangMode.Japanese -> if (capsState == CapsState.None) baseKey.lowercase() else baseKey.uppercase()
+                    LangMode.English -> when {
+                        capsState != CapsState.None -> baseKey.uppercase()
+                        keepLettersUppercase -> baseKey.uppercase()
+                        else -> baseKey.lowercase()
+                    }
+                }
+            } else {
+                punctuationMapping.getOrDefault(baseKey, baseKey)
+            }
+        }
+    }
 
     override fun onAction(action: KeyAction, source: KeyActionListener.Source) {
         var transformed = action
         when (action) {
+            is KeyAction.BottomLeftSwitchAction -> {
+                transformed = when {
+                    langMode == LangMode.Chinese && !isPreeditEmpty -> KeyAction.FcitxKeyAction("'")
+                    langMode == LangMode.Japanese || langMode == LangMode.Korean ->
+                        KeyAction.PickerSwitchAction(org.fcitx.fcitx5.android.input.picker.PickerWindow.Key.Symbol)
+                    else -> KeyAction.LayoutSwitchAction(NumberKeyboard.Name)
+                }
+            }
+            is KeyAction.SubSymbolAction -> {
+                transformed = KeyAction.CommitAction(subSymbolFor(action.baseKey))
+            }
             is KeyAction.FcitxKeyAction -> when (source) {
                 KeyActionListener.Source.Keyboard -> {
-                    when (capsState) {
-                        CapsState.None -> {
-                            transformed = action.copy(act = action.act.lowercase())
-                        }
-                        CapsState.Once -> {
-                            transformed = action.copy(
-                                act = action.act.uppercase(),
-                                states = KeyStates(KeyState.Virtual, KeyState.Shift)
-                            )
+                    val isSingleLetter = action.act.length == 1 && action.act[0].isLetter()
+                    if (isSingleLetter && langMode == LangMode.Chinese && capsState != CapsState.None) {
+                        transformed = KeyAction.CommitAction(action.act.uppercase())
+                        if (capsState == CapsState.Once) {
                             switchCapsState()
                         }
-                        CapsState.Lock -> {
-                            transformed = action.copy(
-                                act = action.act.uppercase(),
-                                states = KeyStates(KeyState.Virtual, KeyState.CapsLock)
-                            )
+                    } else {
+                        when (capsState) {
+                            CapsState.None -> {
+                                transformed = action.copy(act = action.act.lowercase())
+                            }
+                            CapsState.Once -> {
+                                transformed = action.copy(
+                                    act = action.act.uppercase(),
+                                    states = KeyStates(KeyState.Virtual, KeyState.Shift)
+                                )
+                                switchCapsState()
+                            }
+                            CapsState.Lock -> {
+                                transformed = action.copy(
+                                    act = action.act.uppercase(),
+                                    states = KeyStates(KeyState.Virtual, KeyState.CapsLock)
+                                )
+                            }
                         }
                     }
                 }
@@ -141,6 +272,7 @@ class TextKeyboard(
                     if (capsState == CapsState.Once) {
                         switchCapsState()
                     }
+                    transformed = KeyAction.CommitAction(action.act)
                 }
             }
             is KeyAction.CapsAction -> switchCapsState(action.lock)
@@ -152,7 +284,7 @@ class TextKeyboard(
     override fun onAttach() {
         capsState = CapsState.None
         updateCapsButtonIcon()
-        updateAlphabetKeys()
+        updateUiForLangMode()
     }
 
     override fun onReturnDrawableUpdate(returnDrawable: Int) {
@@ -161,41 +293,57 @@ class TextKeyboard(
 
     override fun onPunctuationUpdate(mapping: Map<String, String>) {
         punctuationMapping = mapping
-        updatePunctuationKeys()
+        updateUiForLangMode()
+    }
+
+    override fun onPreeditEmptyStateUpdate(empty: Boolean) {
+        if (isPreeditEmpty == empty) return
+        isPreeditEmpty = empty
+        updateBottomLeftKey()
     }
 
     override fun onInputMethodUpdate(ime: InputMethodEntry) {
-        space.mainText.text = buildString {
-            append(ime.displayName)
-            ime.subMode.run { label.ifEmpty { name.ifEmpty { null } } }?.let { append(" ($it)") }
-        }
+        currentIme = ime
+        langMode = detectLangMode(ime)
         if (capsState != CapsState.None) {
-            switchCapsState()
+            capsState = CapsState.None
+            updateCapsButtonIcon()
         }
-    }
-
-    private fun transformPopupPreview(c: String): String {
-        if (c.length != 1) return c
-        if (c[0].isLetter()) return transformAlphabet(c)
-        return transformPunctuation(c)
+        updateUiForLangMode()
     }
 
     override fun onPopupAction(action: PopupAction) {
+        val altView = altKeyByViewId[action.viewId]
+        val altDef = altView?.def as? KeyDef.Appearance.AltText
         val newAction = when (action) {
-            is PopupAction.PreviewAction -> action.copy(content = transformPopupPreview(action.content))
-            is PopupAction.PreviewUpdateAction -> action.copy(content = transformPopupPreview(action.content))
-            is PopupAction.ShowKeyboardAction -> {
-                when (action.keyboard) {
-                    is KeyDef.Popup.Keyboard.Preset -> {
-                        val label = action.keyboard.label
-                        if (label.length == 1 && label[0].isLetter())
-                            action.copy(
-                                keyboard = action.keyboard.copy(label = transformAlphabet(label))
-                            )
-                        else action
+            is PopupAction.PreviewAction -> {
+                if (altDef != null) action.copy(content = mainLabelFor(altDef.displayText))
+                else action
+            }
+            is PopupAction.PreviewUpdateAction -> {
+                if (altDef != null) {
+                    val isAltTriggered = action.content == altDef.altText
+                    val text = if (isAltTriggered) {
+                        subSymbolFor(altDef.displayText)
+                    } else {
+                        mainLabelFor(altDef.displayText)
                     }
-                    is KeyDef.Popup.Keyboard.Explicit -> action
-                }
+                    action.copy(content = text)
+                } else action
+            }
+            is PopupAction.ShowKeyboardAction -> {
+                if (altDef != null) {
+                    val base = altDef.displayText
+                    if (base.length == 1 && base[0].isLetter()) {
+                        val sub = subSymbolFor(base)
+                        val items = arrayOf(sub, base.lowercase(), base.uppercase())
+                        action.copy(keyboard = KeyDef.Popup.Keyboard.Explicit(items))
+                    } else if (base == "," || base == ".") {
+                        val sub = subSymbolFor(base)
+                        val main = mainLabelFor(base)
+                        action.copy(keyboard = KeyDef.Popup.Keyboard.Explicit(arrayOf(sub, main)))
+                    } else action
+                } else action
             }
             else -> action
         }
@@ -229,33 +377,55 @@ class TextKeyboard(
         }
     }
 
-    private fun updateLangSwitchKey(visible: Boolean) {
-        lang.visibility = if (visible) View.VISIBLE else View.GONE
+    private fun updateBottomLeftKey() {
+        bottomLeftKey.mainText.text = when {
+            langMode == LangMode.Chinese && !isPreeditEmpty -> "'"
+            langMode == LangMode.Japanese || langMode == LangMode.Korean -> "?123"
+            else -> "123"
+        }
+    }
+
+    private fun updateSpaceBarLabel() {
+        val ime = currentIme
+        val shortLabel = when (langMode) {
+            LangMode.Chinese -> "中文"
+            LangMode.English -> "English"
+            LangMode.Japanese -> "日本語"
+            LangMode.Korean -> "한국어"
+        }
+        space.mainText.text = if (spaceSwipeBehavior.getValue() == SpaceSwipeBehavior.SwitchLanguage) {
+            "◂   $shortLabel   ▸"
+        } else {
+            ime?.let {
+                buildString {
+                    append(it.displayName)
+                    it.subMode.run { label.ifEmpty { name.ifEmpty { null } } }?.let { m -> append(" ($m)") }
+                }
+            } ?: shortLabel
+        }
     }
 
     private fun updateAlphabetKeys() {
-        textKeys.forEach {
-            if (it.def !is KeyDef.Appearance.AltText) return
-            it.mainText.text = it.def.displayText.let { str ->
-                if (str.length != 1 || !str[0].isLetter()) return@forEach
-                if (keepLettersUppercase) str.uppercase() else transformAlphabet(str)
-            }
+        altTextKeys.forEach {
+            val def = it.def as? KeyDef.Appearance.AltText ?: return@forEach
+            val base = def.displayText
+            if (base == "ー") return@forEach
+            it.mainText.text = mainLabelFor(base)
+            it.altText.text = subSymbolFor(base)
         }
     }
 
-    private fun updatePunctuationKeys() {
-        textKeys.forEach {
-            if (it is AltTextKeyView) {
-                it.def as KeyDef.Appearance.AltText
-                it.altText.text = transformPunctuation(it.def.altText)
-            } else {
-                it.def as KeyDef.Appearance.Text
-                it.mainText.text = it.def.displayText.let { str ->
-                    if (str[0].run { isLetter() || isWhitespace() }) return@forEach
-                    transformPunctuation(str)
-                }
-            }
+    private fun updateUiForLangMode() {
+        val isJpKr = langMode == LangMode.Japanese || langMode == LangMode.Korean
+        jpProlongKey.visibility = if (langMode == LangMode.Japanese) View.VISIBLE else View.GONE
+        cnEnKey.visibility = if (isJpKr) View.GONE else View.VISIBLE
+        symbolKey.visibility = if (isJpKr) View.GONE else View.VISIBLE
+        jpKrEmojiKey.visibility = if (isJpKr) View.VISIBLE else View.GONE
+        if (!isJpKr) {
+            cnEnKey.setEnglishActive(langMode == LangMode.English)
         }
+        updateBottomLeftKey()
+        updateSpaceBarLabel()
+        updateAlphabetKeys()
     }
-
 }

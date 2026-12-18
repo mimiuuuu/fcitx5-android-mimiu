@@ -48,16 +48,116 @@ class AlphabetKey(
     Appearance.AltText(
         displayText = character,
         altText = punctuation,
-        textSize = 23f,
+        textSize = 22f,
         variant = variant
     ),
     setOf(
         Behavior.Press(KeyAction.FcitxKeyAction(character)),
-        Behavior.Swipe(KeyAction.FcitxKeyAction(punctuation))
+        Behavior.Swipe(KeyAction.SubSymbolAction(character))
     ),
     popup ?: arrayOf(
         Popup.AltPreview(character, punctuation),
         Popup.Keyboard.Preset(character)
+    )
+)
+
+class PunctuationAltKey(
+    val symbol: String,
+    val altSymbol: String,
+    percentWidth: Float = 0.09f,
+    variant: Variant = Variant.Normal,
+    viewId: Int = -1
+) : KeyDef(
+    Appearance.AltText(
+        displayText = symbol,
+        altText = altSymbol,
+        textSize = 21f,
+        percentWidth = percentWidth,
+        variant = variant,
+        viewId = viewId
+    ),
+    setOf(
+        Behavior.Press(KeyAction.FcitxKeyAction(symbol)),
+        Behavior.Swipe(KeyAction.SubSymbolAction(symbol))
+    ),
+    arrayOf(
+        Popup.AltPreview(symbol, altSymbol),
+        Popup.Keyboard.Preset(symbol)
+    )
+)
+
+class CnEnSwitchKey(percentWidth: Float = 0.11f) : KeyDef(
+    Appearance.CnEnSwitch(
+        percentWidth = percentWidth,
+        variant = Variant.Alternative,
+        viewId = R.id.button_cn_en
+    ),
+    setOf(
+        Behavior.Press(KeyAction.ToggleCnEnAction),
+        Behavior.LongPress(KeyAction.ShowInputMethodPickerAction)
+    )
+)
+
+class BottomLeftKey(percentWidth: Float = 0.14f) : KeyDef(
+    Appearance.Text(
+        displayText = "123",
+        textSize = 16f,
+        textStyle = Typeface.BOLD,
+        percentWidth = percentWidth,
+        variant = Variant.Alternative,
+        viewId = R.id.button_123
+    ),
+    setOf(
+        Behavior.Press(KeyAction.BottomLeftSwitchAction),
+        Behavior.LongPress(KeyAction.LayoutSwitchAction(NumberKeyboard.Name))
+    )
+)
+
+class SymbolPanelSwitchKey(
+    displayText: String = "符",
+    percentWidth: Float = 0.11f
+) : KeyDef(
+    Appearance.Text(
+        displayText = displayText,
+        textSize = 17f,
+        percentWidth = percentWidth,
+        variant = Variant.Alternative,
+        viewId = R.id.button_symbol
+    ),
+    setOf(
+        Behavior.Press(KeyAction.PickerSwitchAction(PickerWindow.Key.Symbol))
+    )
+)
+
+class JpKrEmojiKey(percentWidth: Float = 0.11f) : KeyDef(
+    Appearance.Image(
+        src = R.drawable.ic_baseline_tag_faces_24,
+        percentWidth = percentWidth,
+        variant = Variant.Alternative,
+        viewId = R.id.button_jp_kr_emoji
+    ),
+    setOf(
+        Behavior.Press(KeyAction.PickerSwitchAction(PickerWindow.Key.Emoji)),
+        Behavior.LongPress(KeyAction.ShowInputMethodPickerAction)
+    )
+)
+
+class JpProlongKey : KeyDef(
+    Appearance.AltText(
+        displayText = "ー",
+        altText = "&",
+        textSize = 20f,
+        percentWidth = 0.1f,
+        variant = Variant.Normal,
+        viewId = R.id.button_jp_prolong
+    ),
+    setOf(
+        Behavior.Press(KeyAction.FcitxKeyAction("-")),
+        Behavior.Swipe(KeyAction.CommitAction("&"))
+    ),
+    arrayOf(
+        Popup.AltPreview("ー", "&"),
+        Popup.Keyboard.Explicit(arrayOf("&", "ー", "-"))
     )
 )
 
@@ -300,10 +400,10 @@ class TextPickerSwitchKey(
     )
 )
 
-class MiniSpaceKey : KeyDef(
+class MiniSpaceKey(percentWidth: Float = 0.15f) : KeyDef(
     Appearance.Image(
         src = R.drawable.ic_baseline_space_bar_24,
-        percentWidth = 0.15f,
+        percentWidth = percentWidth,
         variant = Variant.Alternative,
         viewId = R.id.button_mini_space
     ),

@@ -759,6 +759,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         Timber.d("onStartInputView: restarting=$restarting")
+        ThemeManager.refreshDayNightByTime()
         postFcitxJob {
             focus(true)
         }

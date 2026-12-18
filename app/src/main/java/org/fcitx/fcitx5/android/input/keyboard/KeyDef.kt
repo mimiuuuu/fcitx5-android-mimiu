@@ -88,6 +88,14 @@ open class KeyDef(
             margin: Boolean = true,
             viewId: Int = -1
         ) : Text(displayText, textSize, textStyle, percentWidth, variant, border, margin, viewId)
+
+        class CnEnSwitch(
+            percentWidth: Float = 0.11f,
+            variant: Variant = Variant.Alternative,
+            border: Border = Border.Default,
+            margin: Boolean = true,
+            viewId: Int = -1
+        ) : Appearance(percentWidth, variant, border, margin, viewId, InputFeedbacks.SoundEffect.Standard)
     }
 
     sealed class Behavior {

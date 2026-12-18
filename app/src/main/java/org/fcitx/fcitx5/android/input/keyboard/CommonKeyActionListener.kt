@@ -9,6 +9,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.core.FcitxAPI
+import org.fcitx.fcitx5.android.core.FcitxKeyMapping
+import org.fcitx.fcitx5.android.core.InputMethodEntry
+import org.fcitx.fcitx5.android.core.KeyStates
+import org.fcitx.fcitx5.android.core.KeySym
 import org.fcitx.fcitx5.android.daemon.launchOnReady
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.input.broadcast.PreeditEmptyStateComponent
@@ -30,7 +34,9 @@ import org.fcitx.fcitx5.android.input.keyboard.KeyAction.PickerSwitchAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.QuickPhraseAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.ShowInputMethodPickerAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.SpaceLongPressAction
+import org.fcitx.fcitx5.android.input.keyboard.KeyAction.SpaceSwipeLangSwitchAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.SymAction
+import org.fcitx.fcitx5.android.input.keyboard.KeyAction.ToggleCnEnAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.UnicodeAction
 import org.fcitx.fcitx5.android.input.picker.PickerWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindowManager
@@ -63,6 +69,16 @@ class CommonKeyActionListener :
     private val langSwitchKeyBehavior by kbdPrefs.langSwitchKeyBehavior
 
     private var backspaceSwipeState = Stopped
+
+    private var lastChineseImeUniqueName: String? = null
+    private var lastNonEnglishImeUniqueName: String? = null
+
+    private fun InputMethodEntry.isEnglishIme(): Boolean =
+        uniqueName == "keyboard-us" ||
+            (uniqueName.startsWith("keyboard-") && languageCode.startsWith("en"))
+
+    private fun InputMethodEntry.isChineseIme(): Boolean =
+        languageCode.startsWith("zh")
 
     // there should be a new fcitx API for this
     private suspend fun FcitxAPI.commitAndReset() {
@@ -180,6 +196,74 @@ class CommonKeyActionListener :
                             toggleIme()
                         }
                         SpaceLongPressBehavior.ShowPicker -> showInputMethodPicker()
+                    }
+                }
+                is SpaceSwipeLangSwitchAction -> service.postFcitxJob {
+                    val enabled = enabledIme()
+                    if (enabled.size < 2) {
+                        service.lifecycleScope.launch {
+                            service.showDialog(AddMoreInputMethodsPrompt.build(context))
+                        }
+                        return@postFcitxJob
+                    }
+                    val nonEn = enabled.filter { !it.isEnglishIme() }
+                    val ring = if (nonEn.size >= 2) nonEn else enabled.toList()
+                    val cur = currentIme()
+                    if (!cur.isEnglishIme()) {
+                        lastNonEnglishImeUniqueName = cur.uniqueName
+                        if (cur.isChineseIme()) {
+                            lastChineseImeUniqueName = cur.uniqueName
+                        }
+                    }
+                    val anchorUnique = if (!cur.isEnglishIme()) cur.uniqueName else lastNonEnglishImeUniqueName
+                    val curIdx = ring.indexOfFirst { it.uniqueName == anchorUnique }.let {
+                        if (it >= 0) it else 0
+                    }
+                    val delta = if (action.forward) 1 else -1
+                    val nextIme = ring[(curIdx + delta + ring.size) % ring.size]
+                    commitAndReset()
+                    lastNonEnglishImeUniqueName = nextIme.uniqueName
+                    if (nextIme.isChineseIme()) {
+                        lastChineseImeUniqueName = nextIme.uniqueName
+                    }
+                    activateIme(nextIme.uniqueName)
+                }
+                is ToggleCnEnAction -> service.postFcitxJob {
+                    val enabled = enabledIme()
+                    val cur = currentIme()
+                    val enIme = enabled.firstOrNull { it.uniqueName == "keyboard-us" }
+                        ?: enabled.firstOrNull { it.isEnglishIme() }
+                    val zhIme = enabled.firstOrNull { it.uniqueName == lastChineseImeUniqueName }
+                        ?: enabled.firstOrNull { it.isChineseIme() }
+                    if (cur.isEnglishIme()) {
+                        commitAndReset()
+                        if (zhIme != null) {
+                            lastChineseImeUniqueName = zhIme.uniqueName
+                            lastNonEnglishImeUniqueName = zhIme.uniqueName
+                            activateIme(zhIme.uniqueName)
+                        } else {
+                            toggleIme()
+                        }
+                    } else {
+                        if (cur.isChineseIme()) {
+                            lastChineseImeUniqueName = cur.uniqueName
+                        }
+                        lastNonEnglishImeUniqueName = cur.uniqueName
+                        if (clientPreeditCached.isNotEmpty() || inputPanelCached.preedit.isNotEmpty()) {
+                            if (cur.isChineseIme()) {
+                                sendKey(KeySym(FcitxKeyMapping.FcitxKey_Return), KeyStates.Virtual)
+                                if (clientPreeditCached.isNotEmpty() || inputPanelCached.preedit.isNotEmpty()) {
+                                    reset()
+                                }
+                            } else {
+                                commitAndReset()
+                            }
+                        }
+                        if (enIme != null) {
+                            activateIme(enIme.uniqueName)
+                        } else {
+                            toggleIme()
+                        }
                     }
                 }
                 else -> {}
