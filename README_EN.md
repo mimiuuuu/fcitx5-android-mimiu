@@ -1,7 +1,7 @@
 # fcitx5-android-mimiu
 
 <p align="center">
-  <strong>Streamlined fork of fcitx5-android 0.1.3 with 26-key CJK layout, intuitive gestures &amp; modern day/night themes</strong>
+  <strong>Streamlined fork of fcitx5-android 0.1.3 with 26-key CJK layout, non-obtrusive feedback, JP/EN refinements &amp; modern day/night themes</strong>
 </p>
 
 <p align="center">
@@ -30,36 +30,47 @@ Inspired by the **Baidu IME v12.7.5.1** 26-key layout and gesture ergonomics—s
 | ModernLight (Day 26-Key) | ModernDark (Night 26-Key) |
 | :---: | :---: |
 | <img src="docs/screenshots/modern-light.png" alt="ModernLight 26-key" width="380" /> | <img src="docs/screenshots/modern-dark.png" alt="ModernDark 26-key" width="380" /> |
-| **Horizontal Candidates & Floating Preedit** | **1-Step Lockable Symbol Panel** |
-| <img src="docs/screenshots/candidates.png" alt="Horizontal Candidates" width="380" /> | <img src="docs/screenshots/symbol-panel.png" alt="Lockable Symbol Panel" width="380" /> |
-| **Dedicated Emoji & Kaomoji Panel** | **Interactive Live Height Resize** |
-| <img src="docs/screenshots/emoji-panel.png" alt="Emoji & Kaomoji Panel" width="380" /> | <img src="docs/screenshots/height-resize.png" alt="Live Keyboard Height Resize" width="380" /> |
+| **Page-by-Page Candidates & Floating Preedit** | **4-Column Borderless Expanded Grid** |
+| <img src="docs/screenshots/candidates.png" alt="Page-by-Page Candidates" width="380" /> | <img src="docs/screenshots/expanded-candidates.png" alt="4-Column Expanded Candidates" width="380" /> |
+| **Languages & Plugins Panel (🌐+)** | **Aligned 5-Column 9-Key Numpad** |
+| <img src="docs/screenshots/language-panel.png" alt="Languages and Plugins Panel" width="380" /> | <img src="docs/screenshots/numpad.png" alt="Aligned 9-Key Numpad" width="380" /> |
+| **1-Step Lockable Symbol Panel** | **Dedicated Emoji & Kaomoji Panel** |
+| <img src="docs/screenshots/symbol-panel.png" alt="Lockable Symbol Panel" width="380" /> | <img src="docs/screenshots/emoji-panel.png" alt="Emoji & Kaomoji Panel" width="380" /> |
+
+<details>
+<summary>More preview (Interactive Live Keyboard Height Resize)</summary>
+<p align="center">
+  <img src="docs/screenshots/height-resize.png" alt="Live Keyboard Height Resize" width="380" />
+</p>
+</details>
 
 ---
 
 ## Key Customizations
 
-- **Unified 26-Key CJK Layout & `TopCenter` Sub-Symbols**
-  - Consistent 26-key layout across Chinese Pinyin, English, Japanese (`Anthy`), and Korean (`Hangul`) with centered top sub-symbols (`TopCenter`) on letter keys.
-  - Japanese adds the prolonged sound mark key (`ー`) to the right of `L` on row 2; Japanese and Korean share a streamlined 6-key bottom row (`?123 | ☺ | ,/、 | Space | ./。 | ↵`), paired with a compact 9-key numpad with common math/punctuation sidebars.
-  - In Chinese composing mode, the bottom-left `123` key dynamically switches to `'` (Pinyin syllable separator).
-- **Intuitive Gestures & Popups**
-  - **Swipe-up on letter keys**: commits the key's `TopCenter` sub-symbol immediately (cleanly committing active preedit first if composing).
-  - **Long-press 3-option popup bar**: `[ Upper | SubSymbol | Lower ]` horizontal selector with default focus centered on the sub-symbol.
-  - **Spacebar left/right swipe**: switches active non-English languages (`CN / JP / KR`), or cycles enabled IMEs (configurable back to cursor movement or disabled).
-  - **Dedicated `中/英` key**: commits raw ASCII preedit cleanly when toggling back to English mid-composition.
+- **Unified 26-Key CJK Layout & Aligned 9-Key Numpad**
+  - Consistent 26-key layout across Chinese Pinyin, English, Japanese (`Anthy`), and Korean (`Hangul`) with `TopCenter` sub-symbols and compact vertically centered punctuation pairs (`,`/`!` & `.`/`?`).
+  - Japanese adds the prolonged sound mark (`ー`) to the right of `L` on row 2 with a dedicated 6-key bottom row (`?123 | あ/ア | 、 | Space | 。 | ↵`); Korean uses `?123 | ☺ | , | Space | . | ↵`.
+  - Aligned 5-column 9-key numpad (`0` strictly centered beneath `2 / 5 / 8`); in Chinese composing mode, bottom-left `123` dynamically becomes `'` (Pinyin separator).
+- **Non-Obtrusive Short-Tap Feedback & Intuitive Gestures**
+  - **Short-tap in-place highlight**: `popupOnKeyPress` defaults to `false` with boosted press highlight contrast, avoiding upward bubble occlusion during fast typing.
+  - **Long-press 3-option popup bar**: `[ Upper | SubSymbol | Lower ]` horizontal selector appears on long-press only (default focus centered on the sub-symbol).
+  - **Swipe-up on letter keys**: commits the `TopCenter` sub-symbol immediately (cleanly committing active preedit first if composing).
+  - **Spacebar left/right swipe & `中/英` key**: switches active languages (`CN / JP / KR`), while `中/英` commits raw ASCII letters cleanly when toggling to English mid-composition.
+  - **Backspace long-press swipe-up clear all**: holding Backspace reveals a floating `[ 🗑 上滑清空 ]` pill above the key; sliding up turns it red (`松手清空`) and pauses repeat delete, and releasing clears the entire input field.
+- **Japanese (`Anthy`) & English (`androidkeyboard`) Refinements**
+  - **Japanese real-time candidates & `あ/ア` kana toggle**: auto-configures `anthy` on first enabled launch (`Multi segment immediate`, `NTriggersToShowCandWin = 1`, `PageSize = 10`, `ShowCandidatesLabel = False`), shows live candidates while typing Romaji, and commits cleanly on candidate tap. The dedicated **`あ / ア`** bottom-row key converts active preedit between Hiragana/Katakana (`F6`/`F7`) mid-composition and toggles idle Hiragana/Katakana mode cleanly.
+  - **English word hints & smart spacing**: auto-configures `androidkeyboard` (`EnableWordHint = True`, `EditorControlledWordHint = False`, `InsertSpace = True`, `PageSize = 10`) so word suggestions work even in search bars (passwords remain protected) with automatic inter-word spacing after selecting candidates.
+- **Page-by-Page Candidate Bar & 4-Column Borderless Expanded Grid**
+  - Comment-free candidates (no `(pinyin)` clutter, no vertical dividers) with blue primary highlight during composition.
+  - Controlled one-page-per-swipe horizontal `RecyclerView` with incremental `fcitx.getCandidates(offset, 32)` paging, plus a spacious 4-column borderless expanded grid and bottom `[ ↑ | ↓ | ⌫ | 返回 ]` bar.
 - **1-Step Lockable Symbol Panel**
   - Direct access from `符` / `?123` / `符号` with a categorized left sidebar (`最近`, `中文`, `英文`, `表情`, `网络`, `数学`, `序号`, `箭头`, `特殊`, `全角`), lock toggle (`🔒`) for continuous multi-symbol entry, page up/down, repeatable backspace, and Return button.
-- **Minimal Top Toolbar & Dedicated Emoji / Kaomoji Panel**
-  - Idle toolbar focuses on essentials: `📋 Clipboard`, `☺ Emoji`, `↕ Keyboard Height`, and `∨ Hide`.
-  - Dedicated **Emoji / 颜文字** panel with 8-column Emoji / 3-column Kaomoji scrolling, `最近` history section, synced bottom category bar, and a floating `[ ⌫ | ➢ ]` capsule.
-- **Interactive Live Keyboard Height Adjustment**
-  - Tap `↕` on the toolbar to drag the top handle smoothly up/down or step `−` / `+` / `重置` directly over the live keyboard.
-- **Horizontally Scrollable Candidates with Lazy Paging**
-  - Smooth horizontal `RecyclerView` candidate strip with bold highlighted primary candidate and incremental `fcitx.getCandidates(offset, 32)` paging, while preserving `∨` full-screen expand.
+- **Minimal 44dp Toolbar & Quick Utility Panels**
+  - Essential toolbar icons: **Clipboard `📋`** (left-aligned suggestion bar), **Emoji / Kaomoji `☺`** (8-col Emoji / 3-col Kaomoji, `最近` history, floating `[ ⌫ | ➢ ]` capsule), **Live Height Resize `↕`** (drag handle & 1% step buttons), and **Languages & Plugins `🌐+`** (`LanguageManagerWindow` to inspect, download official `0.1.3` JP/KR plugins, reload, and toggle enabled IMEs).
 - **Modern Day/Night Themes + Time-Based Auto Switching**
-  - Built-in **`ModernLight`** and **`ModernDark`** themes with `7dp` rounded keycaps and clear visual hierarchy.
-  - **`Follow system time for day/night`** enabled by default: automatically switches to `darkModeTheme` during `19:00–07:00` and `lightModeTheme` during `07:00–19:00` independently of Android's system dark mode toggle.
+  - Built-in **`ModernLight`** and **`ModernDark`** themes with `7dp` rounded keycaps.
+  - **`Follow system time for day/night`** enabled by default (`19:00–07:00` dark, `07:00–19:00` light) independently of Android's system dark mode toggle.
 
 ---
 
@@ -70,10 +81,10 @@ Inspired by the **Baidu IME v12.7.5.1** 26-key layout and gesture ergonomics—s
 > Back up your dictionaries/settings and uninstall official `fcitx5-android` before installing this APK.
 
 1. Download and install the latest `arm64-v8a` Release APK from [**Releases**](https://github.com/mimiuuuu/fcitx5-android-mimiu/releases).
-2. Optionally install official `0.1.3` plugins for Japanese / Korean:
+2. Tap **`🌐+ Add language`** on the keyboard toolbar to fetch official `0.1.3` plugins on demand, or install manually:
    - Japanese Romaji: `plugin-anthy`
    - Korean 2-bulsik: `plugin-hangul`
-3. Enable **Fcitx5** in Android's Languages & Input settings and add desired input methods (*English*, *Pinyin*, *Anthy*, *Hangul*).
+3. Enable **Fcitx5** in Android's Languages & Input settings and enable desired input methods (*English*, *Pinyin*, *Anthy*, *Hangul*).
 
 ---
 
@@ -95,7 +106,7 @@ Workflow: [`.github/workflows/build-arm64.yml`](.github/workflows/build-arm64.ym
    - `SIGN_KEY_ALIAS`: Key alias
    - `SIGN_KEY_PWD`: Store & key password
 2. **Manual build**: **Actions → Build & Release arm64-v8a APK → Run workflow**.
-3. **Automated release**: push any `v*` tag (e.g. `git tag v0.1.3-c1 && git push origin v0.1.3-c1`) to automatically build, generate `SHA256SUMS.txt`, and publish a GitHub Release.
+3. **Automated release**: push any `v*` tag (e.g. `git tag v0.1.3-c2 && git push origin v0.1.3-c2`) to automatically build, generate `SHA256SUMS.txt`, and publish a GitHub Release.
 
 ### 3. Local CLI Build
 

@@ -1,7 +1,7 @@
 # fcitx5-android-mimiu
 
 <p align="center">
-  <strong>基于 fcitx5-android 0.1.3 的精简定制版 · 26 键中/英/日/韩布局、直觉手势与现代日夜主题</strong>
+  <strong>基于 fcitx5-android 0.1.3 的精简定制版 · 26 键中/英/日/韩布局、防遮挡跟手交互与现代日夜主题</strong>
 </p>
 
 <p align="center">
@@ -29,37 +29,47 @@
 | ModernLight（浅色 26 键） | ModernDark（深色 26 键） |
 | :---: | :---: |
 | <img src="docs/screenshots/modern-light.png" alt="ModernLight 26-key" width="380" /> | <img src="docs/screenshots/modern-dark.png" alt="ModernDark 26-key" width="380" /> |
-| **横向候选词栏 & 悬浮拼音** | **一步直达可锁定符号面板** |
-| <img src="docs/screenshots/candidates.png" alt="Horizontal Candidates" width="380" /> | <img src="docs/screenshots/symbol-panel.png" alt="Lockable Symbol Panel" width="380" /> |
-| **Emoji / 颜文字独立面板** | **实时拖拽键盘高度调节** |
-| <img src="docs/screenshots/emoji-panel.png" alt="Emoji & Kaomoji Panel" width="380" /> | <img src="docs/screenshots/height-resize.png" alt="Live Keyboard Height Resize" width="380" /> |
+| **翻页式候选词栏 & 悬浮拼音** | **4 列无边框展开候选页** |
+| <img src="docs/screenshots/candidates.png" alt="Page-by-Page Candidates" width="380" /> | <img src="docs/screenshots/expanded-candidates.png" alt="4-Column Expanded Candidates" width="380" /> |
+| **添加语言与插件面板（🌐+）** | **对齐 5 列 9 键数字键盘** |
+| <img src="docs/screenshots/language-panel.png" alt="Languages and Plugins Panel" width="380" /> | <img src="docs/screenshots/numpad.png" alt="Aligned 9-Key Numpad" width="380" /> |
+| **一步直达可锁定符号面板** | **Emoji / 颜文字独立面板** |
+| <img src="docs/screenshots/symbol-panel.png" alt="Lockable Symbol Panel" width="380" /> | <img src="docs/screenshots/emoji-panel.png" alt="Emoji & Kaomoji Panel" width="380" /> |
+
+<details>
+<summary>查看更多预览（实时拖拽键盘高度调节）</summary>
+<p align="center">
+  <img src="docs/screenshots/height-resize.png" alt="Live Keyboard Height Resize" width="380" />
+</p>
+</details>
 
 ---
 
 ## 主要优化特性
 
-- **统一 26 键多语种布局 & 顶部居中副符号（`TopCenter`）**
-  - 中 / 英 / 日 / 韩 26 键统一视觉规范，字母键顶部居中清晰标注上滑副符号。
-  - 日语（Anthy）模式在第二行 `L` 右侧独立提供长音符键 `ー`；日 / 韩底行精简为 6 键（`?123 | ☺ | ,/、 | Space | ./。 | ↵`）；内置 9 键数字键盘（配常用运算与标点侧栏）。
-  - 中文拼音组字过程中，左下角 `123` 自动切换为拼音分词符 `'`。
-- **直觉化输入手势**
-  - **字母键上滑**：直接上屏顶部副符号（处于拼音 / 罗马音 / 韩文组字状态时先平滑确认当前候选，再输入符号）。
-  - **字母键长按三选一弹窗**：横向 `[ 大写 | 副符号 | 小写 ]` 快速选择条（默认居中选中副符号）。
-  - **空格左右滑动切语言**：横向滑动空格键在已启用的中 / 日 / 韩输入法之间快速切换（亦可在设置中切回移动光标或关闭）。
-  - **独立 `中/英` 切换键**：拼音组字中途点击切英文，自动将当前已键入 ASCII 字母按原样上屏，无需退格重打。
+- **统一 26 键多语种布局 & 对齐 9 键数字键盘**
+  - 中 / 英 / 日 / 韩 26 键统一视觉规范，字母键顶部居中清晰标注上滑副符号（`TopCenter`），底栏 `,`/`!` 与 `.`/`?` 紧凑居中对齐。
+  - 日语（Anthy）模式在第二行 `L` 右侧提供长音符键 `ー`，底行采用专属 6 键（`?123 | あ/ア | 、 | Space | 。 | ↵`）；韩语（Hangul）底行为 `?123 | ☺ | , | Space | . | ↵`。
+  - 9 键数字键盘采用规范 5 列网格，`0` 键严格居中对齐 `2 / 5 / 8`；中文拼音组字时左下角 `123` 自动切换为分词符 `'`。
+- **防遮挡点击高亮 & 直觉输入手势**
+  - **短按仅原地变色高亮**：默认关闭短按向上弹出的放大气泡（`popupOnKeyPress = false`），配合加强后的按压高亮色，快速打字无遮挡、反馈跟手。
+  - **长按三选一弹窗**：仅在长按字母键时向上弹出横向 `[ 大写 | 副符号 | 小写 ]` 快速选择条（默认居中选中副符号）。
+  - **字母键上滑**：直接上屏顶部副符号（处于组字状态时先平滑确认当前候选再输入符号）。
+  - **空格左右滑动切语言 & `中/英` 键**：横向滑动空格键在已启用的中 / 日 / 韩输入法间切换；拼音组字中途点 `中/英` 自动将已键入 ASCII 字母原样上屏。
+  - **退格键长按上滑清空**：长按退格连续删除时上方浮现 `[ 🗑 上滑清空 ]` 胶囊；手指上滑后转为红色 **`松手清空`** 并暂停连删，松手一键清空整个输入框。
+- **日语（Anthy）& 英文（androidkeyboard）深度优化**
+  - **日语实时候选 & `あ/ア` 假名切换**：首次检测到 `anthy` 启用时自动配置 `Multi segment immediate`、`NTriggersToShowCandWin = 1`、`PageSize = 10`、`ShowCandidatesLabel = False`；输入罗马音实时展开候选词，点击候选词直接确认上屏。底行 **`あ / ア`** 键在输入中按 `F7`/`F6` 即时互转片假名/平假名，空闲时切换平假名/片假名输入模式并同步更新键面（片假名模式下直出纯片假名、不自动转汉字）。
+  - **英文词联想与智能词间空格**：首次启动自动为 `androidkeyboard` 开启 `EnableWordHint = True`、`EditorControlledWordHint = False`、`InsertSpace = True`、`PageSize = 10`，搜索框等场景同样提供单词补全（密码框保持保护），点选候选词后继续输入自动补空格。
+- **翻页式候选词栏 & 4 列无边框展开页**
+  - 去除冗余 `(拼音)` 注解与竖线分隔，组字时高亮首候选词；横向滑动支持受控**按页翻页**与分页懒加载（`fcitx.getCandidates`）。
+  - 点击右侧 `∨` 进入宽松 4 列无边框展开候选网格，搭配底部 `[ ↑ | ↓ | ⌫ | 返回 ]` 操作条。
 - **一步直达的可锁定分类符号面板**
-  - 点击 `符` / `?123` / `符号` 直接进入左右分栏符号面板，内置 10 类常用符号（`最近` / `中文` / `英文` / `表情` / `网络` / `数学` / `序号` / `箭头` / `特殊` / `全角`）。
-  - 支持底栏 **🔒 锁定连续输入**、上下翻页、长按连续退格与一键返回。
-- **极简顶部工具栏 & 独立 Emoji / 颜文字面板**
-  - 顶部空闲工具栏仅保留高频功能：**剪贴板 📋**、**表情 ☺**、**键盘高度 ↕** 与 **收起 ∨**。
-  - 独立 **Emoji / 颜文字** 面板：支持 8 列 Emoji 与 3 列颜文字纵向浏览、自动记录 `最近` 使用、底部分类直达联动高亮与右下悬浮 `[ ⌫ | ➢ ]` 胶囊按钮。
-- **实时键盘高度调节**
-  - 点击工具栏 `↕` 在真实键盘上方弹出半透明调节浮层，支持**直接上下拖动顶部手柄**或使用 `−` / `+`（1% 步进）与 `重置` 调整高度并即时生效。
-- **横向可滑动候选词栏**
-  - 候选词与联想词条支持流畅左右滑动浏览、高亮主候选、按需分页懒加载（`fcitx.getCandidates`），同时保留右侧 `∨` 展开完整候选页。
+  - 点击 `符` / `?123` / `符号` 直接进入左右分栏符号面板，内置 10 类常用符号（`最近` / `中文` / `英文` / `表情` / `网络` / `数学` / `序号` / `箭头` / `特殊` / `全角`），支持 **🔒 锁定连续输入**、上下翻页与长按连续退格。
+- **极简 44dp 工具栏 & 快捷功能面板**
+  - 顶部工具栏保留高频实用入口：**剪贴板 📋**（触发建议时条目靠左对齐显示）、**表情 ☺**（8 列 Emoji / 3 列颜文字二级面板，含 `最近` 历史与悬浮 `[ ⌫ | ➢ ]`）、**键盘高度 ↕**（实时上下拖动与 1% 步进微调）与 **添加语言 🌐+**（面板内一键检测 / 拉取下载官方 `0.1.3` 日韩插件、重载生效与启停切换）。
 - **现代日夜主题 + 跟随系统时间自动切换**
   - 内置高对比度现代主题 **`ModernLight`** 与 **`ModernDark`**（默认 `7dp` 圆角键帽与按键边框，可在主题设置中自由微调）。
-  - 默认开启 **`跟随系统时间切换日夜模式`**：在 **19:00–次日 07:00** 自动启用深色主题，**07:00–19:00** 自动启用浅色主题（不依赖 Android 系统全局深色开关）。
+  - 默认开启 **`跟随系统时间切换日夜模式`**：在 **19:00–次日 07:00** 自动启用深色主题，**07:00–19:00** 自动启用浅色主题（不依赖系统全局深色开关）。
 
 ---
 
@@ -70,10 +80,10 @@
 > 若手机已安装官方版小企鹅输入法，请先在设置中备份词库/配置并卸载官方版，再安装本项目 APK。
 
 1. 前往 [**Releases**](https://github.com/mimiuuuu/fcitx5-android-mimiu/releases) 下载最新 `arm64-v8a` Release APK 并安装。
-2. 如需日语 / 韩语输入，直接安装官方 `0.1.3` 对应插件即可自动识别：
+2. 如需日语 / 韩语输入，可直接在键盘工具栏点击 **`🌐+ 添加语言`** 按需下载官方 `0.1.3` 插件，或手动安装：
    - 日语 26 键罗马音：`plugin-anthy`
    - 韩语 26 键两套式：`plugin-hangul`
-3. 在系统「语言与输入法」中启用 **小企鹅输入法**，并在 App 内的「输入法」菜单添加需要使用的语言（如 *English*、*拼音*、*Anthy*、*韩文*）。
+3. 在系统「语言与输入法」中启用 **小企鹅输入法**，并在 App 或 `🌐+` 面板内按需启用 *English*、*拼音*、*Anthy*、*韩文*。
 
 ---
 
@@ -95,7 +105,7 @@ cd fcitx5-android-mimiu
    - `SIGN_KEY_ALIAS`：密钥别名
    - `SIGN_KEY_PWD`：密钥库与密钥密码
 2. **手动构建**：进入 **Actions → Build & Release arm64-v8a APK → Run workflow** 下载 Artifact。
-3. **自动发版**：推送 `v*` 标签（例如 `git tag v0.1.3-c1 && git push origin v0.1.3-c1`），自动签名构建并发布 GitHub Release（附带 APK 与 `SHA256SUMS.txt`）。
+3. **自动发版**：推送 `v*` 标签（例如 `git tag v0.1.3-c2 && git push origin v0.1.3-c2`），自动签名构建并发布 GitHub Release（附带 APK 与 `SHA256SUMS.txt`）。
 
 ### 3. 本地命令行编译
 
