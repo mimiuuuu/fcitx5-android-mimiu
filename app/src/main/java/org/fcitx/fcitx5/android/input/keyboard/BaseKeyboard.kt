@@ -13,6 +13,7 @@ import androidx.annotation.DrawableRes
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.children
 import androidx.core.view.updateLayoutParams
+import org.fcitx.fcitx5.android.core.Action
 import org.fcitx.fcitx5.android.core.FcitxKeyMapping
 import org.fcitx.fcitx5.android.core.InputMethodEntry
 import org.fcitx.fcitx5.android.core.KeyStates
@@ -23,6 +24,7 @@ import org.fcitx.fcitx5.android.data.prefs.ManagedPreference
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.input.keyboard.CustomGestureView.GestureType
 import org.fcitx.fcitx5.android.input.keyboard.CustomGestureView.OnGestureListener
+import org.fcitx.fcitx5.android.input.keyboard.CustomGestureView.RepeatGesturePhase
 import org.fcitx.fcitx5.android.input.popup.PopupAction
 import org.fcitx.fcitx5.android.input.popup.PopupActionListener
 import splitties.dimensions.dp
@@ -230,6 +232,56 @@ abstract class BaseKeyboard(
                 swipeRepeatEnabled = true
                 swipeThresholdX = selectionSwipeThreshold
                 swipeThresholdY = disabledSwipeThreshold
+                repeatGestureEnabled = true
+                var repeatStartY = 0f
+                var clearAllReady = false
+                val enterClearThreshold = dp(36f)
+                val exitClearThreshold = dp(24f)
+                onRepeatGestureListener = { view, phase, _, y ->
+                    val gestureView = view as CustomGestureView
+                    val keyBounds = (view as KeyView).bounds
+                    when (phase) {
+                        RepeatGesturePhase.Start -> {
+                            repeatStartY = y
+                            clearAllReady = false
+                            gestureView.repeatPaused = false
+                            onPopupAction(
+                                PopupAction.ShowClearAllHintAction(view.id, keyBounds, highlighted = false)
+                            )
+                        }
+                        RepeatGesturePhase.Move -> {
+                            val deltaUp = repeatStartY - y
+                            if (!clearAllReady && deltaUp >= enterClearThreshold) {
+                                clearAllReady = true
+                                gestureView.repeatPaused = true
+                                InputFeedbacks.hapticFeedback(view, longPress = true)
+                                onPopupAction(
+                                    PopupAction.ShowClearAllHintAction(view.id, keyBounds, highlighted = true)
+                                )
+                            } else if (clearAllReady && deltaUp < exitClearThreshold) {
+                                clearAllReady = false
+                                gestureView.repeatPaused = false
+                                onPopupAction(
+                                    PopupAction.ShowClearAllHintAction(view.id, keyBounds, highlighted = false)
+                                )
+                            }
+                        }
+                        RepeatGesturePhase.Up -> {
+                            onPopupAction(PopupAction.DismissClearAllHintAction(view.id))
+                            if (clearAllReady) {
+                                clearAllReady = false
+                                gestureView.repeatPaused = false
+                                InputFeedbacks.hapticFeedback(view, longPress = true)
+                                onAction(KeyAction.ClearAllTextAction)
+                            }
+                        }
+                        RepeatGesturePhase.Cancel -> {
+                            clearAllReady = false
+                            gestureView.repeatPaused = false
+                            onPopupAction(PopupAction.DismissClearAllHintAction(view.id))
+                        }
+                    }
+                }
                 onGestureListener = OnGestureListener { view, event ->
                     when (event.type) {
                         GestureType.Move -> {
@@ -543,6 +595,10 @@ abstract class BaseKeyboard(
     }
 
     open fun onPreeditEmptyStateUpdate(empty: Boolean) {
+        // do nothing by default
+    }
+
+    open fun onStatusAreaUpdate(actions: Array<Action>) {
         // do nothing by default
     }
 

@@ -24,7 +24,6 @@ import org.fcitx.fcitx5.android.input.bar.ExpandButtonStateMachine.TransitionEve
 import org.fcitx.fcitx5.android.input.bar.ExpandButtonStateMachine.TransitionEvent.ExpandedCandidatesDetached
 import org.fcitx.fcitx5.android.input.bar.KawaiiBarComponent
 import org.fcitx.fcitx5.android.input.broadcast.InputBroadcastReceiver
-import org.fcitx.fcitx5.android.input.broadcast.ReturnKeyDrawableComponent
 import org.fcitx.fcitx5.android.input.candidates.CandidateViewHolder
 import org.fcitx.fcitx5.android.input.candidates.expanded.CandidateTabActionsAdapter
 import org.fcitx.fcitx5.android.input.candidates.expanded.CandidatesPagingSource
@@ -57,7 +56,6 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>> :
     private val bar: KawaiiBarComponent by manager.must()
     private val horizontalCandidate: HorizontalCandidateComponent by manager.must()
     private val windowManager: InputWindowManager by manager.must()
-    private val returnKeyDrawable: ReturnKeyDrawableComponent by manager.must()
 
     protected val disableAnimation by AppPrefs.getInstance().advanced.disableAnimation
 
@@ -93,6 +91,8 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>> :
             when (it.act) {
                 ExpandedCandidateLayout.Keyboard.UpBtnLabel -> prevPage()
                 ExpandedCandidateLayout.Keyboard.DownBtnLabel -> nextPage()
+                ExpandedCandidateLayout.Keyboard.ReturnToKeyboardLabel ->
+                    windowManager.attachWindow(KeyboardWindow)
             }
         } else {
             commonKeyActionListener.listener.onKeyAction(it, source)
@@ -156,7 +156,6 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>> :
     override fun onAttached() {
         bar.expandButtonStateMachine.push(ExpandedCandidatesAttached)
         candidateLayout.embeddedKeyboard.also {
-            it.onReturnDrawableUpdate(returnKeyDrawable.resourceId)
             it.keyActionListener = keyActionListener
         }
         updateTabs(fcitx.runImmediately { inputPanelCached.tabs })
@@ -179,7 +178,11 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>> :
 
     fun bindCandidateUiViewHolder(holder: CandidateViewHolder) {
         holder.itemView.setOnClickListener {
-            fcitx.launchOnReady { it.select(holder.idx) }
+            val idx = holder.idx
+            val text = holder.candidate.text
+            fcitx.launchOnReady {
+                CommonKeyActionListener.onCandidateSelected(it, idx, text)
+            }
         }
         holder.itemView.setOnLongClickListener {
             inputView.showCandidateActionMenu(holder.idx, holder.candidate.text, holder.ui.root)

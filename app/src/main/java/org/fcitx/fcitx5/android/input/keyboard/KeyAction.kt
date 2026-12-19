@@ -45,6 +45,10 @@ sealed class KeyAction {
 
     data object ToggleCnEnAction : KeyAction()
 
+    data object ToggleJpKanaAction : KeyAction()
+
+    data object ClearAllTextAction : KeyAction()
+
     data class SubSymbolAction(val baseKey: String) : KeyAction()
 
     data object BottomLeftSwitchAction : KeyAction()

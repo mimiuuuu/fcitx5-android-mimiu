@@ -1,6 +1,6 @@
 /*
  * SPDX-License-Identifier: LGPL-2.1-or-later
- * SPDX-FileCopyrightText: Copyright 2021-2024 Fcitx5 for Android Contributors
+ * SPDX-FileCopyrightText: Copyright 2021-2026 Fcitx5 for Android Contributors
  */
 package org.fcitx.fcitx5.android.input.candidates.expanded
 
@@ -8,6 +8,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.view.Gravity
+import android.view.View
 import androidx.constraintlayout.widget.ConstraintLayout
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.theme.Theme
@@ -17,7 +18,7 @@ import org.fcitx.fcitx5.android.input.keyboard.BaseKeyboard
 import org.fcitx.fcitx5.android.input.keyboard.ImageKeyView
 import org.fcitx.fcitx5.android.input.keyboard.ImageLayoutSwitchKey
 import org.fcitx.fcitx5.android.input.keyboard.KeyDef
-import org.fcitx.fcitx5.android.input.keyboard.ReturnKey
+import org.fcitx.fcitx5.android.input.keyboard.LayoutSwitchKey
 import org.fcitx.fcitx5.android.utils.setVerticalScrollbarThumbColor
 import org.fcitx.fcitx5.android.utils.singleSideBorderDrawable
 import splitties.dimensions.dp
@@ -29,13 +30,12 @@ import splitties.views.dsl.constraintlayout.constraintLayout
 import splitties.views.dsl.constraintlayout.lParams
 import splitties.views.dsl.constraintlayout.leftOfParent
 import splitties.views.dsl.constraintlayout.leftToRightOf
+import splitties.views.dsl.constraintlayout.matchConstraints
 import splitties.views.dsl.constraintlayout.rightOfParent
-import splitties.views.dsl.constraintlayout.rightToLeftOf
 import splitties.views.dsl.constraintlayout.topOfParent
 import splitties.views.dsl.core.add
 import splitties.views.dsl.core.wrapContent
 import splitties.views.dsl.recyclerview.recyclerView
-import splitties.views.imageResource
 
 @SuppressLint("ViewConstructor")
 class ExpandedCandidateLayout(context: Context, theme: Theme) : ConstraintLayout(context) {
@@ -44,6 +44,7 @@ class ExpandedCandidateLayout(context: Context, theme: Theme) : ConstraintLayout
         companion object {
             const val UpBtnLabel = "U"
             const val DownBtnLabel = "D"
+            const val ReturnToKeyboardLabel = "RETURN_KB"
 
             const val UpBtnId = 0xff55
             const val DownBtnId = 0xff56
@@ -53,33 +54,31 @@ class ExpandedCandidateLayout(context: Context, theme: Theme) : ConstraintLayout
                     ImageLayoutSwitchKey(
                         R.drawable.ic_baseline_arrow_upward_24,
                         to = UpBtnLabel,
-                        percentWidth = 1f,
+                        percentWidth = 0.18f,
                         variant = KeyDef.Appearance.Variant.Alternative,
                         viewId = UpBtnId
-                    )
-                ),
-                listOf(
+                    ),
                     ImageLayoutSwitchKey(
                         R.drawable.ic_baseline_arrow_downward_24,
                         to = DownBtnLabel,
-                        percentWidth = 1f,
+                        percentWidth = 0.18f,
                         variant = KeyDef.Appearance.Variant.Alternative,
                         viewId = DownBtnId
+                    ),
+                    BackspaceKey(percentWidth = 0.28f, KeyDef.Appearance.Variant.Alternative),
+                    LayoutSwitchKey(
+                        "返回",
+                        to = ReturnToKeyboardLabel,
+                        percentWidth = 0.36f,
+                        variant = KeyDef.Appearance.Variant.Accent
                     )
-                ),
-                listOf(BackspaceKey(percentWidth = 1f, KeyDef.Appearance.Variant.Alternative)),
-                listOf(ReturnKey(percentWidth = 1f))
+                )
             )
         }
 
         val pageUpBtn: ImageKeyView by lazy { findViewById(UpBtnId) }
         val pageDnBtn: ImageKeyView by lazy { findViewById(DownBtnId) }
         val backspace: ImageKeyView by lazy { findViewById(R.id.button_backspace) }
-        val `return`: ImageKeyView by lazy { findViewById(R.id.button_return) }
-
-        override fun onReturnDrawableUpdate(returnDrawable: Int) {
-            `return`.img.imageResource = returnDrawable
-        }
     }
 
     private val keyBorder by ThemeManager.prefs.keyBorder
@@ -110,6 +109,10 @@ class ExpandedCandidateLayout(context: Context, theme: Theme) : ConstraintLayout
         isVerticalScrollBarEnabled = false
     }
 
+    private val bottomDivider = View(context).apply {
+        backgroundColor = theme.dividerColor
+    }
+
     var pageUpBtn: ImageKeyView
     var pageDnBtn: ImageKeyView
 
@@ -127,15 +130,15 @@ class ExpandedCandidateLayout(context: Context, theme: Theme) : ConstraintLayout
             singleSideBorderDrawable(dp(1), theme.dividerColor, Gravity.RIGHT, inset)
         if (!keyBorder) {
             backgroundColor = theme.barColor
-            embeddedKeyboard.background =
-                singleSideBorderDrawable(dp(1), theme.dividerColor, Gravity.LEFT, inset)
+        } else {
+            backgroundColor = theme.backgroundColor
         }
 
         add(tabsContainer, lParams {
-            matchConstraintPercentWidth = 0.15f
+            matchConstraintPercentWidth = 0.16f
             topOfParent()
             leftOfParent()
-            bottomOfParent()
+            above(bottomDivider)
         })
         tabsContainer.apply {
             add(scrollableTabs, lParams {
@@ -151,13 +154,16 @@ class ExpandedCandidateLayout(context: Context, theme: Theme) : ConstraintLayout
         add(recyclerView, lParams {
             topOfParent()
             leftToRightOf(tabsContainer)
-            rightToLeftOf(embeddedKeyboard)
-            bottomOfParent()
+            rightOfParent()
+            above(bottomDivider)
         })
-        add(embeddedKeyboard, lParams {
-            matchConstraintPercentWidth = 0.15f
-            topOfParent()
-            leftToRightOf(recyclerView)
+        add(bottomDivider, lParams(matchConstraints, dp(1)) {
+            leftOfParent()
+            rightOfParent()
+            above(embeddedKeyboard)
+        })
+        add(embeddedKeyboard, lParams(matchConstraints, dp(48)) {
+            leftOfParent()
             rightOfParent()
             bottomOfParent()
         })

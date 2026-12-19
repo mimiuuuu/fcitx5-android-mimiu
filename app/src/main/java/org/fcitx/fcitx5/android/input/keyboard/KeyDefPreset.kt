@@ -98,6 +98,20 @@ class CnEnSwitchKey(percentWidth: Float = 0.11f) : KeyDef(
     )
 )
 
+class JpKanaSwitchKey(percentWidth: Float = 0.11f) : KeyDef(
+    Appearance.CnEnSwitch(
+        primaryText = "あ",
+        secondaryText = "ア",
+        percentWidth = percentWidth,
+        variant = Variant.Alternative,
+        viewId = R.id.button_jp_kana
+    ),
+    setOf(
+        Behavior.Press(KeyAction.ToggleJpKanaAction),
+        Behavior.LongPress(KeyAction.ShowInputMethodPickerAction)
+    )
+)
+
 class BottomLeftKey(percentWidth: Float = 0.14f) : KeyDef(
     Appearance.Text(
         displayText = "123",

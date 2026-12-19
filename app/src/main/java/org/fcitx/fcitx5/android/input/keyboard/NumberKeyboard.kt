@@ -34,7 +34,7 @@ class NumberKeyboard(
                 NumPadKey("4", 0xffb4, 28f, 0f),
                 NumPadKey("5", 0xffb5, 28f, 0f),
                 NumPadKey("6", 0xffb6, 28f, 0f),
-                NumPadKey("@", 0x0040, 22f, 0.16f, KeyDef.Appearance.Variant.Alternative)
+                NumPadKey("/", 0xffaf, 22f, 0.16f, KeyDef.Appearance.Variant.Alternative)
             ),
             listOf(
                 NumPadKey("*", 0xffaa, 23f, 0.16f, KeyDef.Appearance.Variant.Alternative),
@@ -44,12 +44,11 @@ class NumberKeyboard(
                 NumPadKey(".", 0xffae, 24f, 0.16f, KeyDef.Appearance.Variant.Alternative)
             ),
             listOf(
-                LayoutSwitchKey("返回", TextKeyboard.Name, 0.15f),
-                NumPadKey("/", 0xffaf, 22f, 0.11f, KeyDef.Appearance.Variant.Alternative),
-                MiniSpaceKey(0.17f),
-                NumPadKey("0", 0xffb0, 28f, 0.22f),
-                TextPickerSwitchKey("符号", PickerWindow.Key.Symbol, 0.20f, KeyDef.Appearance.Variant.Alternative),
-                ReturnKey(0.15f)
+                LayoutSwitchKey("返回", TextKeyboard.Name, 0.16f),
+                TextPickerSwitchKey("符号", PickerWindow.Key.Symbol, 0f, KeyDef.Appearance.Variant.Alternative),
+                NumPadKey("0", 0xffb0, 28f, 0f),
+                MiniSpaceKey(0f),
+                ReturnKey(0.16f)
             )
         )
     }

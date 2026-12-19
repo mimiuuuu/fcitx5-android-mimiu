@@ -1,14 +1,12 @@
 /*
  * SPDX-License-Identifier: LGPL-2.1-or-later
- * SPDX-FileCopyrightText: Copyright 2021-2023 Fcitx5 for Android Contributors
+ * SPDX-FileCopyrightText: Copyright 2021-2026 Fcitx5 for Android Contributors
  */
 
 package org.fcitx.fcitx5.android.input.candidates
 
 import android.content.Context
 import android.graphics.Typeface
-import androidx.core.text.buildSpannedString
-import androidx.core.text.color
 import org.fcitx.fcitx5.android.core.CandidateWord
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.input.AutoScaleTextView
@@ -26,9 +24,10 @@ class CandidateItemUi(override val ctx: Context, val theme: Theme) : Ui {
 
     private val text = view(::AutoScaleTextView) {
         scaleMode = AutoScaleTextView.Mode.Proportional
-        textSize = 18.5f // sp
+        textSize = 19.5f // sp
         isSingleLine = true
         gravity = gravityCenter
+        typeface = Typeface.DEFAULT
         setTextColor(theme.candidateTextColor)
     }
 
@@ -47,20 +46,8 @@ class CandidateItemUi(override val ctx: Context, val theme: Theme) : Ui {
 
     fun updateCandidate(candidate: CandidateWord, highlighted: Boolean = false) {
         val fg = if (highlighted) theme.accentKeyBackgroundColor else theme.candidateTextColor
-        val altFg = theme.candidateCommentColor
-        text.typeface = if (highlighted) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-        text.text = buildSpannedString {
-            color(fg) {
-                append(candidate.text)
-            }
-            if (candidate.comment.isNotBlank()) {
-                if (candidate.spaceBetweenComment) {
-                    append(" ")
-                }
-                color(altFg) {
-                    append(candidate.comment)
-                }
-            }
-        }
+        text.setTextColor(fg)
+        text.typeface = Typeface.DEFAULT
+        text.text = candidate.text
     }
 }

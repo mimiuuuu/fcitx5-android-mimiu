@@ -13,5 +13,6 @@
     <item name="button_period" type="id"/>
     <item name="button_symbol" type="id"/>
     <item name="button_jp_kr_emoji" type="id"/>
+    <item name="button_jp_kana" type="id"/>
     <item name="button_jp_prolong" type="id"/>
 </resources>

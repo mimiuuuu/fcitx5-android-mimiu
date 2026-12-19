@@ -322,7 +322,9 @@ class AltTextKeyView(ctx: Context, theme: Theme, def: KeyDef.Appearance.AltText)
         altText.alpha = 1f
         altText.updateLayoutParams<ConstraintLayout.LayoutParams> {
             // reset
+            bottomToTop = unset
             bottomToBottom = unset; bottomMargin = 0
+            verticalBias = 0.5f
             // set
             topToTop = parentId; topMargin = vMargin
             leftToLeft = unset
@@ -333,19 +335,45 @@ class AltTextKeyView(ctx: Context, theme: Theme, def: KeyDef.Appearance.AltText)
     private fun applyTopCenterAltTextPosition() {
         altText.visibility = View.VISIBLE
         altText.includeFontPadding = false
-        altText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f)
-        altText.alpha = 0.72f
-        altText.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            bottomToBottom = unset; bottomMargin = 0
-            topToTop = parentId; topMargin = vMargin + dp(2)
-            leftToLeft = parentId
-            rightToRight = parentId; rightMargin = 0
-        }
-        mainText.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            topToTop = unset
-            bottomToTop = unset
-            topToBottom = altText.existingOrNewId; topMargin = dp(-1)
-            bottomToBottom = parentId; bottomMargin = vMargin + dp(2)
+        val isPunctuationPair = def.viewId == R.id.button_comma || def.viewId == R.id.button_period
+        if (isPunctuationPair) {
+            altText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f)
+            altText.alpha = 0.78f
+            mainText.includeFontPadding = false
+            altText.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                bottomToBottom = unset; bottomMargin = 0
+                topToTop = parentId; topMargin = vMargin
+                bottomToTop = mainText.existingOrNewId
+                leftToLeft = parentId
+                rightToRight = parentId; rightMargin = 0
+                verticalChainStyle = ConstraintLayout.LayoutParams.CHAIN_PACKED
+                verticalBias = 0.46f
+            }
+            mainText.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                topToTop = unset
+                bottomToTop = unset
+                topToBottom = altText.existingOrNewId; topMargin = dp(-9)
+                bottomToBottom = parentId; bottomMargin = vMargin
+                leftToLeft = parentId
+                rightToRight = parentId
+            }
+        } else {
+            altText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f)
+            altText.alpha = 0.72f
+            altText.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                bottomToTop = unset
+                bottomToBottom = unset; bottomMargin = 0
+                verticalBias = 0.5f
+                topToTop = parentId; topMargin = vMargin + dp(2)
+                leftToLeft = parentId
+                rightToRight = parentId; rightMargin = 0
+            }
+            mainText.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                topToTop = unset
+                bottomToTop = unset
+                topToBottom = altText.existingOrNewId; topMargin = dp(-1)
+                bottomToBottom = parentId; bottomMargin = vMargin + dp(2)
+            }
         }
     }
 
@@ -365,6 +393,8 @@ class AltTextKeyView(ctx: Context, theme: Theme, def: KeyDef.Appearance.AltText)
         altText.updateLayoutParams<ConstraintLayout.LayoutParams> {
             // reset
             topToTop = unset; topMargin = 0
+            bottomToTop = unset
+            verticalBias = 0.5f
             rightMargin = 0
             // set
             leftToLeft = parentId
@@ -418,7 +448,7 @@ class CnEnKeyView(ctx: Context, theme: Theme, def: KeyDef.Appearance.CnEnSwitch)
         isFocusable = false
         background = null
         includeFontPadding = false
-        text = "中"
+        text = def.primaryText
         setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f)
         textDirection = View.TEXT_DIRECTION_FIRST_STRONG_LTR
         setTextColor(theme.altKeyTextColor)
@@ -429,7 +459,7 @@ class CnEnKeyView(ctx: Context, theme: Theme, def: KeyDef.Appearance.CnEnSwitch)
         isFocusable = false
         background = null
         includeFontPadding = false
-        text = "英"
+        text = def.secondaryText
         setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9.5f)
         alpha = 0.72f
         textDirection = View.TEXT_DIRECTION_FIRST_STRONG_LTR
@@ -455,13 +485,16 @@ class CnEnKeyView(ctx: Context, theme: Theme, def: KeyDef.Appearance.CnEnSwitch)
         }
     }
 
+    fun setLabels(primary: String, secondary: String) {
+        primaryText.text = primary
+        secondaryText.text = secondary
+    }
+
     fun setEnglishActive(isEnglish: Boolean) {
         if (isEnglish) {
-            primaryText.text = "英"
-            secondaryText.text = "中"
+            setLabels("英", "中")
         } else {
-            primaryText.text = "中"
-            secondaryText.text = "英"
+            setLabels("中", "英")
         }
     }
 }

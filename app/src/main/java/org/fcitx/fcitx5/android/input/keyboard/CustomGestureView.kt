@@ -27,6 +27,8 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
 
     enum class GestureType { Down, Move, Up }
 
+    enum class RepeatGesturePhase { Start, Move, Up, Cancel }
+
     data class Event(
         val type: GestureType,
         val consumed: Boolean,
@@ -64,7 +66,12 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
     @Volatile
     private var repeatStarted = false
     var repeatEnabled = false
+    var repeatGestureEnabled = false
+    @Volatile
+    var repeatPaused = false
     private var repeatJob: Job? = null
+    private var lastTouchX = 0f
+    private var lastTouchY = 0f
 
     var swipeEnabled = false
     var swipeRepeatEnabled = false
@@ -86,6 +93,7 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
 
     var onDoubleTapListener: ((View) -> Unit)? = null
     var onRepeatListener: ((View) -> Unit)? = null
+    var onRepeatGestureListener: ((view: View, phase: RepeatGesturePhase, x: Float, y: Float) -> Unit)? = null
     var onGestureListener: OnGestureListener? = null
 
     var soundEffect: InputFeedbacks.SoundEffect = InputFeedbacks.SoundEffect.Standard
@@ -121,6 +129,7 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
         }
         if (repeatEnabled) {
             repeatStarted = false
+            repeatPaused = false
             repeatJob?.cancel()
             repeatJob = null
         }
@@ -144,6 +153,8 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (!isEnabled) return false
+                lastTouchX = x
+                lastTouchY = y
                 drawableHotspotChanged(x, y)
                 isPressed = true
                 InputFeedbacks.hapticFeedback(this)
@@ -164,10 +175,21 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
                     repeatJob = lifecycleScope.launch {
                         delay(longPressDelay.toLong())
                         repeatStarted = true
+                        repeatPaused = false
+                        if (repeatGestureEnabled) {
+                            onRepeatGestureListener?.invoke(
+                                this@CustomGestureView,
+                                RepeatGesturePhase.Start,
+                                lastTouchX,
+                                lastTouchY
+                            )
+                        }
                         var lastTriggerTime: Long
                         while (isActive && isEnabled) {
                             lastTriggerTime = SystemClock.uptimeMillis()
-                            onRepeatListener?.invoke(this@CustomGestureView)
+                            if (!repeatPaused) {
+                                onRepeatListener?.invoke(this@CustomGestureView)
+                            }
                             val t = lastTriggerTime + RepeatInterval - SystemClock.uptimeMillis()
                             if (t > 0) delay(t)
                         }
@@ -180,6 +202,9 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
             }
             MotionEvent.ACTION_UP -> {
                 isPressed = false
+                if (repeatStarted && repeatGestureEnabled) {
+                    onRepeatGestureListener?.invoke(this, RepeatGesturePhase.Up, x, y)
+                }
                 InputFeedbacks.hapticFeedback(this, longPress = true, keyUp = true)
                 dispatchGestureEvent(GestureType.Up, event.x, event.y)
                 val shouldPerformClick = !(touchMovedOutside ||
@@ -207,7 +232,13 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
             }
             MotionEvent.ACTION_MOVE -> {
                 if (!isEnabled) return false
+                lastTouchX = x
+                lastTouchY = y
                 drawableHotspotChanged(x, y)
+                if (repeatStarted && repeatGestureEnabled) {
+                    onRepeatGestureListener?.invoke(this, RepeatGesturePhase.Move, x, y)
+                    return true
+                }
                 if (!touchMovedOutside && !pointInView(x, y)) {
                     touchMovedOutside = true
                     if (longPressEnabled) {
@@ -232,6 +263,9 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
             }
             MotionEvent.ACTION_CANCEL -> {
                 isPressed = false
+                if (repeatStarted && repeatGestureEnabled) {
+                    onRepeatGestureListener?.invoke(this, RepeatGesturePhase.Cancel, x, y)
+                }
                 dispatchGestureEvent(GestureType.Up, event.x, event.y)
                 resetState()
                 // reset double tap state on cancel

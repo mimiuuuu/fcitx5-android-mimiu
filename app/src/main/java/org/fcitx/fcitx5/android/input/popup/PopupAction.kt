@@ -50,4 +50,14 @@ sealed class PopupAction {
         override val viewId: Int,
         var outAction: KeyAction? = null
     ) : PopupAction()
+
+    data class ShowClearAllHintAction(
+        override val viewId: Int,
+        val bounds: Rect,
+        val highlighted: Boolean
+    ) : PopupAction()
+
+    data class DismissClearAllHintAction(
+        override val viewId: Int
+    ) : PopupAction()
 }

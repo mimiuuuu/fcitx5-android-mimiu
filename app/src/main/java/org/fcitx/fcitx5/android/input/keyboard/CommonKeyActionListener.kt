@@ -8,6 +8,7 @@ package org.fcitx.fcitx5.android.input.keyboard
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
+import org.fcitx.fcitx5.android.core.Action
 import org.fcitx.fcitx5.android.core.FcitxAPI
 import org.fcitx.fcitx5.android.core.FcitxKeyMapping
 import org.fcitx.fcitx5.android.core.InputMethodEntry
@@ -15,6 +16,7 @@ import org.fcitx.fcitx5.android.core.KeyStates
 import org.fcitx.fcitx5.android.core.KeySym
 import org.fcitx.fcitx5.android.daemon.launchOnReady
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
+import org.fcitx.fcitx5.android.input.broadcast.InputBroadcaster
 import org.fcitx.fcitx5.android.input.broadcast.PreeditEmptyStateComponent
 import org.fcitx.fcitx5.android.input.candidates.horizontal.HorizontalCandidateComponent
 import org.fcitx.fcitx5.android.input.dependency.context
@@ -25,6 +27,7 @@ import org.fcitx.fcitx5.android.input.dialog.InputMethodPickerDialog
 import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener.BackspaceSwipeState.Reset
 import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener.BackspaceSwipeState.Selection
 import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener.BackspaceSwipeState.Stopped
+import org.fcitx.fcitx5.android.input.keyboard.KeyAction.ClearAllTextAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.CommitAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.DeleteSelectionAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.FcitxKeyAction
@@ -37,6 +40,7 @@ import org.fcitx.fcitx5.android.input.keyboard.KeyAction.SpaceLongPressAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.SpaceSwipeLangSwitchAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.SymAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.ToggleCnEnAction
+import org.fcitx.fcitx5.android.input.keyboard.KeyAction.ToggleJpKanaAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.UnicodeAction
 import org.fcitx.fcitx5.android.input.picker.PickerWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindowManager
@@ -58,6 +62,7 @@ class CommonKeyActionListener :
     private val fcitx by manager.fcitx()
     private val service by manager.inputMethodService()
     private val preeditState: PreeditEmptyStateComponent by manager.must()
+    private val broadcaster: InputBroadcaster by manager.must()
     private val horizontalCandidate: HorizontalCandidateComponent by manager.must()
     private val windowManager: InputWindowManager by manager.must()
 
@@ -73,12 +78,53 @@ class CommonKeyActionListener :
     private var lastChineseImeUniqueName: String? = null
     private var lastNonEnglishImeUniqueName: String? = null
 
-    private fun InputMethodEntry.isEnglishIme(): Boolean =
-        uniqueName == "keyboard-us" ||
-            (uniqueName.startsWith("keyboard-") && languageCode.startsWith("en"))
+    companion object {
+        fun isEnglishIme(ime: InputMethodEntry): Boolean =
+            ime.uniqueName == "keyboard-us" ||
+                (ime.uniqueName.startsWith("keyboard-") && ime.languageCode.startsWith("en"))
+
+        fun isJapaneseAnthy(ime: InputMethodEntry): Boolean =
+            ime.uniqueName == "anthy" ||
+                (ime.languageCode.startsWith("ja") && ime.uniqueName.contains("anthy", ignoreCase = true))
+
+        suspend fun onCandidateSelected(fcitxApi: FcitxAPI, idx: Int, @Suppress("UNUSED_PARAMETER") text: String) {
+            fcitxApi.select(idx)
+            val ime = fcitxApi.inputMethodEntryCached
+            if (
+                isJapaneseAnthy(ime) &&
+                (fcitxApi.clientPreeditCached.isNotEmpty() || fcitxApi.inputPanelCached.preedit.isNotEmpty())
+            ) {
+                fcitxApi.sendKey(KeySym(FcitxKeyMapping.FcitxKey_Return), KeyStates.Virtual)
+            }
+        }
+
+        fun isAnthyKatakanaMode(actions: Array<Action>): Boolean {
+            val modeAction = actions.find { it.name == "anthy-input-mode" } ?: return false
+            return modeAction.shortText.startsWith("ア") ||
+                modeAction.shortText.startsWith("ｱ") ||
+                modeAction.menu?.any {
+                    (it.name == "anthy-input-mode-katakana" || it.name == "anthy-input-mode-half-katakana") && it.isChecked
+                } == true
+        }
+    }
+
+    private fun InputMethodEntry.isEnglishIme(): Boolean = Companion.isEnglishIme(this)
 
     private fun InputMethodEntry.isChineseIme(): Boolean =
         languageCode.startsWith("zh")
+
+    private fun shouldAutoOpenAnthyCandidates(preedit: String): Boolean =
+        preedit.isNotEmpty() && !(preedit.last() in 'a'..'z' || preedit.last() in 'A'..'Z')
+
+    private suspend fun FcitxAPI.refreshAnthyCandidatesIfReady() {
+        if (!isJapaneseAnthy(inputMethodEntryCached)) return
+        if (isAnthyKatakanaMode(statusArea())) return
+        val preedit = clientPreeditCached.toString().ifEmpty { inputPanelCached.preedit.toString() }
+        if (shouldAutoOpenAnthyCandidates(preedit)) {
+            sendKey(KeySym(FcitxKeyMapping.FcitxKey_Down), KeyStates.Virtual)
+            sendKey(KeySym(FcitxKeyMapping.FcitxKey_Up), KeyStates.Virtual)
+        }
+    }
 
     // there should be a new fcitx API for this
     private suspend fun FcitxAPI.commitAndReset() {
@@ -108,9 +154,13 @@ class CommonKeyActionListener :
             when (action) {
                 is FcitxKeyAction -> service.postFcitxJob {
                     sendKey(action.act, action.states.states, action.code)
+                    refreshAnthyCandidatesIfReady()
                 }
                 is SymAction -> service.postFcitxJob {
                     sendKey(action.sym, action.states)
+                    if (action.sym.sym == FcitxKeyMapping.FcitxKey_BackSpace) {
+                        refreshAnthyCandidatesIfReady()
+                    }
                 }
                 is CommitAction -> service.postFcitxJob {
                     commitAndReset()
@@ -265,6 +315,43 @@ class CommonKeyActionListener :
                             toggleIme()
                         }
                     }
+                }
+                is ToggleJpKanaAction -> service.postFcitxJob {
+                    val preedit = clientPreeditCached.toString().ifEmpty { inputPanelCached.preedit.toString() }
+                    if (preedit.isNotEmpty()) {
+                        val hasKatakana = preedit.any { it in '\u30A1'..'\u30FA' }
+                        val hasHiragana = preedit.any { it in '\u3041'..'\u3096' }
+                        val targetSym = if (hasKatakana && !hasHiragana) {
+                            FcitxKeyMapping.FcitxKey_F6
+                        } else {
+                            FcitxKeyMapping.FcitxKey_F7
+                        }
+                        sendKey(KeySym(targetSym), KeyStates.Virtual)
+                    } else {
+                        val actions = statusArea()
+                        val isKatakana = isAnthyKatakanaMode(actions)
+                        // 1) Switch conversion mode FIRST (setConversionMode calls state->configure() which resets inputMode)
+                        val convAction = actions.find { it.name == "anthy-conversion-mode" }
+                        val targetConvName = if (isKatakana) "anthy-conversion-mode-multi-imm" else "anthy-conversion-mode-multi"
+                        convAction?.menu?.find { it.name == targetConvName }?.let { activateAction(it.id) }
+                        // 2) Switch input mode SECOND so Katakana/Hiragana sticks cleanly
+                        val modeAction = statusArea().find { it.name == "anthy-input-mode" }
+                        val targetModeName = if (isKatakana) "anthy-input-mode-hiragana" else "anthy-input-mode-katakana"
+                        val targetModeChild = modeAction?.menu?.find { it.name == targetModeName }
+                        if (targetModeChild != null) {
+                            activateAction(targetModeChild.id)
+                        } else {
+                            sendKey(KeySym(FcitxKeyMapping.FcitxKey_Hiragana_Katakana), KeyStates.Virtual)
+                        }
+                        val refreshed = statusArea()
+                        service.lifecycleScope.launch {
+                            broadcaster.onStatusAreaUpdate(refreshed)
+                        }
+                    }
+                }
+                is ClearAllTextAction -> service.postFcitxJob {
+                    reset()
+                    service.lifecycleScope.launch { service.clearAllText() }
                 }
                 else -> {}
             }

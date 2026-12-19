@@ -10,6 +10,7 @@ import android.view.View
 import androidx.annotation.Keep
 import androidx.core.view.allViews
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.core.Action
 import org.fcitx.fcitx5.android.core.InputMethodEntry
 import org.fcitx.fcitx5.android.core.KeyState
 import org.fcitx.fcitx5.android.core.KeyStates
@@ -72,6 +73,7 @@ class TextKeyboard(
             listOf(
                 BottomLeftKey(0.14f),
                 CnEnSwitchKey(0.11f),
+                JpKanaSwitchKey(0.11f),
                 JpKrEmojiKey(0.11f),
                 PunctuationAltKey(",", "!", 0.09f, viewId = R.id.button_comma),
                 SpaceKey(),
@@ -139,6 +141,7 @@ class TextKeyboard(
     val backspace: ImageKeyView by lazy { findViewById(R.id.button_backspace) }
     val bottomLeftKey: TextKeyView by lazy { findViewById(R.id.button_123) }
     val cnEnKey: CnEnKeyView by lazy { findViewById(R.id.button_cn_en) }
+    val jpKanaKey: CnEnKeyView by lazy { findViewById(R.id.button_jp_kana) }
     val jpKrEmojiKey: ImageKeyView by lazy { findViewById(R.id.button_jp_kr_emoji) }
     val commaKey: AltTextKeyView by lazy { findViewById(R.id.button_comma) }
     val space: TextKeyView by lazy { findViewById(R.id.button_space) }
@@ -168,6 +171,7 @@ class TextKeyboard(
     private var langMode: LangMode = LangMode.Chinese
     private var currentIme: InputMethodEntry? = null
     private var isPreeditEmpty: Boolean = true
+    private var jpKatakanaActive: Boolean = false
     private var punctuationMapping: Map<String, String> = mapOf()
 
     init {
@@ -302,6 +306,23 @@ class TextKeyboard(
         updateBottomLeftKey()
     }
 
+    override fun onStatusAreaUpdate(actions: Array<Action>) {
+        if (actions.none { it.name == "anthy-input-mode" }) return
+        val katakana = CommonKeyActionListener.isAnthyKatakanaMode(actions)
+        if (jpKatakanaActive != katakana) {
+            jpKatakanaActive = katakana
+            updateJpKanaKeyLabels()
+        }
+    }
+
+    private fun updateJpKanaKeyLabels() {
+        if (jpKatakanaActive) {
+            jpKanaKey.setLabels("ア", "あ")
+        } else {
+            jpKanaKey.setLabels("あ", "ア")
+        }
+    }
+
     override fun onInputMethodUpdate(ime: InputMethodEntry) {
         currentIme = ime
         langMode = detectLangMode(ime)
@@ -420,9 +441,13 @@ class TextKeyboard(
         jpProlongKey.visibility = if (langMode == LangMode.Japanese) View.VISIBLE else View.GONE
         cnEnKey.visibility = if (isJpKr) View.GONE else View.VISIBLE
         symbolKey.visibility = if (isJpKr) View.GONE else View.VISIBLE
-        jpKrEmojiKey.visibility = if (isJpKr) View.VISIBLE else View.GONE
+        jpKanaKey.visibility = if (langMode == LangMode.Japanese) View.VISIBLE else View.GONE
+        jpKrEmojiKey.visibility = if (langMode == LangMode.Korean) View.VISIBLE else View.GONE
         if (!isJpKr) {
             cnEnKey.setEnglishActive(langMode == LangMode.English)
+        }
+        if (langMode == LangMode.Japanese) {
+            updateJpKanaKeyLabels()
         }
         updateBottomLeftKey()
         updateSpaceBarLabel()

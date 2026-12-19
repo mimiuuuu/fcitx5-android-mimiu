@@ -18,6 +18,7 @@ import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
 import androidx.core.view.updateLayoutParams
 import org.fcitx.fcitx5.android.core.CapabilityFlags
+import org.fcitx.fcitx5.android.core.FcitxAPI
 import org.fcitx.fcitx5.android.core.FcitxEvent
 import org.fcitx.fcitx5.android.daemon.FcitxConnection
 import org.fcitx.fcitx5.android.daemon.launchOnReady
@@ -230,6 +231,7 @@ class InputView(
         // restore punctuation mapping in case of InputView recreation
         fcitx.launchOnReady {
             punctuation.updatePunctuationMapping(it.statusAreaActionsCached)
+            applySmartAddonDefaults(it)
         }
 
         // make sure KeyboardWindow's view has been created before it receives any broadcast
@@ -304,6 +306,41 @@ class InputView(
 
         keyboardPrefs.registerOnChangeListener(onKeyboardSizeChangeListener)
         advancedPrefs.registerOnChangeListener(onKeyboardSizeChangeListener)
+    }
+
+    private suspend fun applySmartAddonDefaults(fcitxApi: FcitxAPI) {
+        val internal = AppPrefs.getInstance().internal
+        if (!internal.androidKeyboardDefaultsApplied.getValue()) {
+            runCatching {
+                val raw = fcitxApi.getAddonConfig("androidkeyboard")
+                val cfg = raw.findByName("cfg") ?: return@runCatching
+                cfg.getOrCreate("EnableWordHint").value = "True"
+                cfg.getOrCreate("EditorControlledWordHint").value = "False"
+                cfg.getOrCreate("InsertSpace").value = "True"
+                cfg.getOrCreate("PageSize").value = "10"
+                fcitxApi.setAddonConfig("androidkeyboard", cfg)
+                internal.androidKeyboardDefaultsApplied.setValue(true)
+            }.onFailure {
+                Timber.w(it, "Failed to apply default androidkeyboard config")
+            }
+        }
+        if (!internal.anthyDefaultsApplied.getValue()) {
+            runCatching {
+                val anthyEnabled = fcitxApi.addons().any { it.uniqueName == "anthy" && it.enabled }
+                if (!anthyEnabled) return@runCatching
+                val raw = fcitxApi.getAddonConfig("anthy")
+                val cfg = raw.findByName("cfg") ?: return@runCatching
+                val general = cfg.getOrCreate("General")
+                general.getOrCreate("ConversionMode").value = "Multi segment immediate"
+                general.getOrCreate("NTriggersToShowCandWin").value = "1"
+                general.getOrCreate("PageSize").value = "10"
+                general.getOrCreate("ShowCandidatesLabel").value = "False"
+                fcitxApi.setAddonConfig("anthy", cfg)
+                internal.anthyDefaultsApplied.setValue(true)
+            }.onFailure {
+                Timber.w(it, "Failed to apply default anthy config")
+            }
+        }
     }
 
     private fun updateKeyboardSize() {

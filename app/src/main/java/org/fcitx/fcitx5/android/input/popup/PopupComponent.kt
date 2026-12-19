@@ -4,14 +4,23 @@
  */
 package org.fcitx.fcitx5.android.input.popup
 
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.broadcast.PunctuationComponent
 import org.fcitx.fcitx5.android.input.dependency.context
@@ -43,6 +52,10 @@ class PopupComponent :
     private val freeEntryUi = LinkedList<PopupEntryUi>()
 
     private val showingContainerUi = HashMap<Int, PopupContainerUi>()
+    private var clearAllPillView: LinearLayout? = null
+    private var clearAllPillIcon: ImageView? = null
+    private var clearAllPillText: TextView? = null
+    private var clearAllPillBg: GradientDrawable? = null
 
     private val keyBottomMargin by lazy {
         context.dp(ThemeManager.prefs.keyVerticalMargin.getValue())
@@ -212,7 +225,94 @@ class PopupComponent :
         freeEntryUi.add(popup)
     }
 
+    private fun showClearAllHint(bounds: Rect, highlighted: Boolean) {
+        val pill = clearAllPillView ?: run {
+            val bg = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = context.dp(18f)
+            }
+            val icon = ImageView(context).apply {
+                setImageResource(R.drawable.ic_baseline_delete_24)
+            }
+            val label = TextView(context).apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                paint.isFakeBoldText = true
+                includeFontPadding = false
+            }
+            LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = bg
+                elevation = context.dp(4f)
+                val hPad = context.dp(14)
+                setPadding(hPad, 0, hPad, 0)
+                val iconSize = context.dp(18)
+                addView(icon, LinearLayout.LayoutParams(iconSize, iconSize))
+                addView(
+                    label,
+                    LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        marginStart = context.dp(6)
+                    }
+                )
+            }.also {
+                clearAllPillView = it
+                clearAllPillIcon = icon
+                clearAllPillText = label
+                clearAllPillBg = bg
+            }
+        }
+        if (highlighted) {
+            clearAllPillBg?.setColor(Color.parseColor("#E53935"))
+            clearAllPillBg?.setStroke(0, Color.TRANSPARENT)
+            clearAllPillIcon?.imageTintList = ColorStateList.valueOf(Color.WHITE)
+            clearAllPillText?.setTextColor(Color.WHITE)
+            clearAllPillText?.text = "松手清空"
+        } else {
+            clearAllPillBg?.setColor(theme.popupBackgroundColor)
+            clearAllPillBg?.setStroke(context.dp(1).coerceAtLeast(1), theme.dividerColor)
+            clearAllPillIcon?.imageTintList = ColorStateList.valueOf(theme.popupTextColor)
+            clearAllPillText?.setTextColor(theme.popupTextColor)
+            clearAllPillText?.text = "上滑清空"
+        }
+        val pillHeight = context.dp(36)
+        pill.measure(
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            View.MeasureSpec.makeMeasureSpec(pillHeight, View.MeasureSpec.EXACTLY)
+        )
+        val pillWidth = pill.measuredWidth
+        val pad = context.dp(8)
+        val rootW = if (rootBounds.width() > 0) rootBounds.width() else root.width
+        val maxLeft = (rootW - pillWidth - pad).coerceAtLeast(pad)
+        val targetLeft = (bounds.centerX() - rootBounds.left - pillWidth / 2).coerceIn(pad, maxLeft)
+        val targetTop = (bounds.top - rootBounds.top - pillHeight - context.dp(20)).coerceAtLeast(context.dp(4))
+        val lp = (pill.layoutParams as? FrameLayout.LayoutParams)
+            ?: FrameLayout.LayoutParams(pillWidth, pillHeight)
+        lp.width = pillWidth
+        lp.height = pillHeight
+        lp.leftMargin = targetLeft
+        lp.topMargin = targetTop
+        pill.layoutParams = lp
+        if (pill.parent == null) {
+            root.addView(pill)
+        } else if (pill.parent !== root) {
+            (pill.parent as? ViewGroup)?.removeView(pill)
+            root.addView(pill)
+        }
+    }
+
+    private fun dismissClearAllHint() {
+        clearAllPillView?.let {
+            if (it.parent === root) {
+                root.removeView(it)
+            }
+        }
+    }
+
     fun dismissAll() {
+        dismissClearAllHint()
         // avoid modifying collection while iterating
         dismissJobs.forEach { (_, job) ->
             job.cancel()
@@ -241,6 +341,8 @@ class PopupComponent :
                 is PopupAction.ShowKeyboardAction -> showKeyboard(viewId, keyboard, bounds)
                 is PopupAction.ShowMenuAction -> showMenu(viewId, menu, bounds)
                 is PopupAction.TriggerAction -> outAction = triggerFocused(viewId)
+                is PopupAction.ShowClearAllHintAction -> showClearAllHint(bounds, highlighted)
+                is PopupAction.DismissClearAllHintAction -> dismissClearAllHint()
             }
         }
     }

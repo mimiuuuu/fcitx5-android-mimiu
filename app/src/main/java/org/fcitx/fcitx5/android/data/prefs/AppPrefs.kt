@@ -37,6 +37,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val pid = int("pid", 0)
         val editorInfoInspector = bool("editor_info_inspector", false)
         val needNotifications = bool("need_notifications", true)
+        val androidKeyboardDefaultsApplied = bool("androidkeyboard_defaults_applied", false)
+        val anthyDefaultsApplied = bool("anthy_defaults_v2", false)
     }
 
     inner class Advanced : ManagedPreferenceCategory(R.string.advanced, sharedPreferences) {
@@ -142,7 +144,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val inlineSuggestions = switch(R.string.inline_suggestions, "inline_suggestions", true)
         val toolbarNumRowOnPassword =
             switch(R.string.toolbar_num_row_on_password, "toolbar_num_row_on_password", true)
-        val popupOnKeyPress = switch(R.string.popup_on_key_press, "popup_on_key_press", true)
+        val popupOnKeyPress = switch(R.string.popup_on_key_press, "popup_on_key_press", false)
         val keepLettersUppercase = switch(
             R.string.keep_keyboard_letters_uppercase,
             "keep_keyboard_letters_uppercase",
@@ -268,7 +270,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 R.string.expanded_candidate_grid_span_count,
                 R.string.portrait,
                 "expanded_candidate_grid_span_count_portrait",
-                6,
+                4,
                 R.string.landscape,
                 "expanded_candidate_grid_span_count_landscape",
                 8,

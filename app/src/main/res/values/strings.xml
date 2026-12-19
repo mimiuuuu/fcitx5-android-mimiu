@@ -330,4 +330,6 @@
     <string name="follow_system_time_day_night_summary">Night theme 19:00–07:00, Day theme 07:00–19:00</string>
     <string name="adjust_keyboard_height">Adjust keyboard height</string>
     <string name="emoji_panel">Emoji</string>
+    <string name="add_language">Add language</string>
+    <string name="language_manager_title">Languages &amp; Plugins</string>
 </resources>

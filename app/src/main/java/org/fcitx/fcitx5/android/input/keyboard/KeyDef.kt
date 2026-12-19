@@ -90,6 +90,8 @@ open class KeyDef(
         ) : Text(displayText, textSize, textStyle, percentWidth, variant, border, margin, viewId)
 
         class CnEnSwitch(
+            val primaryText: String = "中",
+            val secondaryText: String = "英",
             percentWidth: Float = 0.11f,
             variant: Variant = Variant.Alternative,
             border: Border = Border.Default,

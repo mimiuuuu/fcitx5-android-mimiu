@@ -15,7 +15,6 @@ import org.fcitx.fcitx5.android.input.candidates.CandidateViewHolder
 import org.fcitx.fcitx5.android.input.candidates.expanded.ExpandedCandidateLayout
 import org.fcitx.fcitx5.android.input.candidates.expanded.GridPagingCandidateViewAdapter
 import org.fcitx.fcitx5.android.input.candidates.expanded.SpanHelper
-import org.fcitx.fcitx5.android.input.candidates.expanded.decoration.GridDecoration
 
 class GridExpandedCandidateWindow :
     BaseExpandedCandidateWindow<GridExpandedCandidateWindow>() {
@@ -54,7 +53,6 @@ class GridExpandedCandidateWindow :
             recyclerView.apply {
                 adapter = this@GridExpandedCandidateWindow.adapter
                 layoutManager = this@GridExpandedCandidateWindow.layoutManager
-                addItemDecoration(GridDecoration(dividerDrawable))
                 addOnScrollListener(object : RecyclerView.OnScrollListener() {
                     override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                         (recyclerView.layoutManager as GridLayoutManager).apply {

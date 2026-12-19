@@ -26,6 +26,7 @@ import android.view.Window
 import android.view.WindowManager
 import android.view.inputmethod.CursorAnchorInfo
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InlineSuggestionsRequest
 import android.view.inputmethod.InlineSuggestionsResponse
 import android.view.inputmethod.InputMethodSubtype
@@ -489,6 +490,38 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         if (lastSelection.isEmpty()) return
         selection.predict(lastSelection.start)
         currentInputConnection?.commitText("", 1)
+    }
+
+    fun clearAllText() {
+        val ic = currentInputConnection ?: return
+        resetComposingState()
+        ic.withBatchEdit {
+            ic.finishComposingText()
+            val extracted = runCatching { ic.getExtractedText(ExtractedTextRequest(), 0) }.getOrNull()
+            val extractedText = extracted?.text
+            if (extractedText != null) {
+                if (extractedText.isNotEmpty()) {
+                    ic.setSelection(0, extractedText.length)
+                    ic.commitText("", 1)
+                }
+                selection.predict(0)
+                return@withBatchEdit
+            }
+            val before = runCatching { ic.getTextBeforeCursor(100000, 0)?.length }.getOrNull()
+            val after = runCatching { ic.getTextAfterCursor(100000, 0)?.length }.getOrNull()
+            if (before != null || after != null) {
+                val b = before ?: 0
+                val a = after ?: 0
+                if (b > 0 || a > 0) {
+                    ic.deleteSurroundingText(b, a)
+                }
+                selection.predict(0)
+                return@withBatchEdit
+            }
+            ic.performContextMenuAction(android.R.id.selectAll)
+            ic.commitText("", 1)
+            selection.predict(0)
+        }
     }
 
     fun sendCombinationKeyEvents(

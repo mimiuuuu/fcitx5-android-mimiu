@@ -12,6 +12,7 @@ import com.google.android.flexbox.FlexboxLayout
 import com.google.android.flexbox.JustifyContent
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.theme.Theme
+import org.fcitx.fcitx5.android.input.bar.KawaiiBarComponent
 import org.fcitx.fcitx5.android.input.bar.ui.ToolButton
 import splitties.dimensions.dp
 import splitties.views.dsl.core.Ui
@@ -26,11 +27,10 @@ class ButtonsBarUi(override val ctx: Context, private val theme: Theme) : Ui {
     }
 
     private fun toolButton(@DrawableRes icon: Int, visible: Boolean = true) = ToolButton(ctx, icon, theme).also {
-        val width = ctx.dp(44)
-        val height = ctx.dp(40)
+        val size = ctx.dp(KawaiiBarComponent.HEIGHT)
         it.visibility = if (visible) View.VISIBLE else View.GONE
-        root.addView(it, FlexboxLayout.LayoutParams(width, height).apply {
-            marginEnd = ctx.dp(4)
+        root.addView(it, FlexboxLayout.LayoutParams(size, size).apply {
+            marginEnd = ctx.dp(2)
         })
     }
 
@@ -56,6 +56,10 @@ class ButtonsBarUi(override val ctx: Context, private val theme: Theme) : Ui {
 
     val heightResizeButton = toolButton(R.drawable.ic_height_resize).apply {
         contentDescription = ctx.getString(R.string.adjust_keyboard_height)
+    }
+
+    val addLanguageButton = toolButton(R.drawable.ic_add_language).apply {
+        contentDescription = ctx.getString(R.string.add_language)
     }
 
     val moreButton = toolButton(R.drawable.ic_baseline_more_horiz_24, visible = false).apply {

@@ -5,11 +5,9 @@
 
 package org.fcitx.fcitx5.android.input.candidates.horizontal
 
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Rect
-import android.view.View
+import android.util.DisplayMetrics
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -27,9 +25,10 @@ import org.fcitx.fcitx5.android.input.dependency.context
 import org.fcitx.fcitx5.android.input.dependency.fcitx
 import org.fcitx.fcitx5.android.input.dependency.inputView
 import org.fcitx.fcitx5.android.input.dependency.theme
+import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener
 import org.mechdancer.dependency.manager.must
 import splitties.dimensions.dp
-import kotlin.math.max
+import kotlin.math.abs
 
 class HorizontalCandidateComponent :
     UniqueViewComponent<HorizontalCandidateComponent, RecyclerView>(), InputBroadcastReceiver {
@@ -45,6 +44,11 @@ class HorizontalCandidateComponent :
     private var isLoadingMore = false
     private var reachedEnd = false
     private var hasReportedInitialOffset = false
+
+    private var isUserDragging = false
+    private var dragAccumulatedDx = 0
+    private var dragStartFirstComplete = 0
+    private var dragStartLastComplete = 0
 
     // Since expanded candidate window is created once the expand button was clicked,
     // we need to replay the last offset
@@ -71,7 +75,11 @@ class HorizontalCandidateComponent :
             override fun onBindViewHolder(holder: CandidateViewHolder, position: Int) {
                 super.onBindViewHolder(holder, position)
                 holder.itemView.setOnClickListener {
-                    fcitx.launchOnReady { it.select(holder.idx) }
+                    val idx = holder.idx
+                    val text = holder.candidate.text
+                    fcitx.launchOnReady {
+                        CommonKeyActionListener.onCandidateSelected(it, idx, text)
+                    }
                 }
                 holder.itemView.setOnLongClickListener {
                     inputView.showCandidateActionMenu(holder.idx, holder.candidate.text, holder.ui.root)
@@ -118,38 +126,36 @@ class HorizontalCandidateComponent :
         }
     }
 
-    private inner class CandidateDividerDecoration : RecyclerView.ItemDecoration() {
-        private val widthPx = max(1, context.dp(1))
-        private val paint = Paint().apply {
-            color = theme.dividerColor
-            style = Paint.Style.FILL
-        }
-
-        override fun getItemOffsets(
-            outRect: Rect,
-            view: View,
-            parent: RecyclerView,
-            state: RecyclerView.State
-        ) {
-            val pos = parent.getChildAdapterPosition(view)
-            val count = parent.adapter?.itemCount ?: 0
-            outRect.set(0, 0, if (pos in 0 until count - 1) widthPx else 0, 0)
-        }
-
-        override fun onDraw(c: Canvas, parent: RecyclerView, state: RecyclerView.State) {
-            val height = parent.height
-            if (height <= 0) return
-            val dividerHeight = (height * 0.44f).toInt()
-            val top = (height - dividerHeight) / 2f
-            val bottom = top + dividerHeight
-            val itemCount = parent.adapter?.itemCount ?: 0
-            for (i in 0 until parent.childCount) {
-                val child = parent.getChildAt(i) ?: continue
-                val pos = parent.getChildAdapterPosition(child)
-                if (pos < 0 || pos >= itemCount - 1) continue
-                val left = child.right.toFloat()
-                c.drawRect(left, top, left + widthPx, bottom, paint)
+    private fun smoothPageScrollTo(targetPos: Int, snapPreference: Int) {
+        val clamped = targetPos.coerceIn(0, (adapter.itemCount - 1).coerceAtLeast(0))
+        val scroller = object : LinearSmoothScroller(context) {
+            override fun getHorizontalSnapPreference(): Int = snapPreference
+            override fun calculateSpeedPerPixel(displayMetrics: DisplayMetrics): Float {
+                return 65f / displayMetrics.densityDpi
             }
+        }.apply {
+            targetPosition = clamped
+        }
+        layoutManager.startSmoothScroll(scroller)
+    }
+
+    private fun flipPage(direction: Int) {
+        val count = adapter.itemCount
+        if (count <= 0) return
+        if (direction > 0) {
+            val target = (dragStartLastComplete + 1).coerceAtMost(count - 1)
+            if (!isLoadingMore && !reachedEnd && target >= count - 12) {
+                loadMoreCandidates(generation, count)
+            }
+            smoothPageScrollTo(target, LinearSmoothScroller.SNAP_TO_START)
+        } else {
+            val target = (dragStartFirstComplete - 1).coerceAtLeast(0)
+            val snap = if (target == 0) {
+                LinearSmoothScroller.SNAP_TO_START
+            } else {
+                LinearSmoothScroller.SNAP_TO_END
+            }
+            smoothPageScrollTo(target, snap)
         }
     }
 
@@ -158,21 +164,79 @@ class HorizontalCandidateComponent :
             id = R.id.candidate_view
             itemAnimator = null
             isHorizontalFadingEdgeEnabled = true
-            setFadingEdgeLength(context.dp(18))
+            setFadingEdgeLength(context.dp(16))
             overScrollMode = RecyclerView.OVER_SCROLL_IF_CONTENT_SCROLLS
             adapter = this@HorizontalCandidateComponent.adapter
             layoutManager = this@HorizontalCandidateComponent.layoutManager
-            addItemDecoration(CandidateDividerDecoration())
+
+            onFlingListener = object : RecyclerView.OnFlingListener() {
+                override fun onFling(velocityX: Int, velocityY: Int): Boolean {
+                    if (abs(velocityX) >= minFlingVelocity) {
+                        flipPage(if (velocityX > 0) 1 else -1)
+                    }
+                    isUserDragging = false
+                    dragAccumulatedDx = 0
+                    return true
+                }
+            }
+
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                    when (newState) {
+                        RecyclerView.SCROLL_STATE_DRAGGING -> {
+                            if (!isUserDragging) {
+                                isUserDragging = true
+                                dragAccumulatedDx = 0
+                                val firstComp = this@HorizontalCandidateComponent.layoutManager
+                                    .findFirstCompletelyVisibleItemPosition()
+                                dragStartFirstComplete = if (firstComp >= 0) firstComp
+                                else this@HorizontalCandidateComponent.layoutManager
+                                    .findFirstVisibleItemPosition().coerceAtLeast(0)
+
+                                val lastComp = this@HorizontalCandidateComponent.layoutManager
+                                    .findLastCompletelyVisibleItemPosition()
+                                dragStartLastComplete = if (lastComp >= 0) lastComp
+                                else this@HorizontalCandidateComponent.layoutManager
+                                    .findLastVisibleItemPosition().coerceAtLeast(0)
+                            }
+                        }
+                        RecyclerView.SCROLL_STATE_IDLE -> {
+                            if (isUserDragging) {
+                                val threshold = (recyclerView.width * 0.14f).toInt().coerceAtLeast(1)
+                                if (abs(dragAccumulatedDx) >= threshold) {
+                                    flipPage(if (dragAccumulatedDx > 0) 1 else -1)
+                                }
+                                isUserDragging = false
+                                dragAccumulatedDx = 0
+                            }
+                        }
+                    }
+                }
+
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                    if (dx <= 0 || isLoadingMore || reachedEnd) return
-                    val lastVisible = this@HorizontalCandidateComponent.layoutManager.findLastVisibleItemPosition()
-                    val loaded = this@HorizontalCandidateComponent.adapter.itemCount
-                    if (loaded > 0 && lastVisible >= loaded - 6) {
-                        loadMoreCandidates(generation, loaded)
+                    if (isUserDragging) {
+                        dragAccumulatedDx += dx
+                    }
+                    if (dx > 0 && !isLoadingMore && !reachedEnd) {
+                        val lastVisible =
+                            this@HorizontalCandidateComponent.layoutManager.findLastVisibleItemPosition()
+                        val loaded = this@HorizontalCandidateComponent.adapter.itemCount
+                        if (loaded > 0 && lastVisible >= loaded - 8) {
+                            loadMoreCandidates(generation, loaded)
+                        }
                     }
                 }
             })
+        }
+    }
+
+    override fun onPreeditEmptyStateUpdate(empty: Boolean) {
+        val shouldHighlight = !empty
+        if (adapter.highlightFirst != shouldHighlight) {
+            adapter.highlightFirst = shouldHighlight
+            if (adapter.itemCount > 0) {
+                adapter.notifyItemChanged(0)
+            }
         }
     }
 
@@ -180,6 +244,8 @@ class HorizontalCandidateComponent :
         generation += 1
         isLoadingMore = false
         hasReportedInitialOffset = false
+        isUserDragging = false
+        dragAccumulatedDx = 0
         val candidates = data.candidates
         val total = data.total
         reachedEnd = candidates.isEmpty() || (total in 0..candidates.size)

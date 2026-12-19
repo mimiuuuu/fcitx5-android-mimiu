@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import androidx.core.content.ContextCompat
 import androidx.transition.Slide
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.core.Action
 import org.fcitx.fcitx5.android.core.CapabilityFlags
 import org.fcitx.fcitx5.android.core.InputMethodEntry
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
@@ -116,6 +117,7 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
             it.onAttach()
             it.onReturnDrawableUpdate(returnKeyDrawable.resourceId)
             it.onInputMethodUpdate(fcitx.runImmediately { inputMethodEntryCached })
+            it.onStatusAreaUpdate(fcitx.runImmediately { statusAreaActionsCached })
         }
     }
 
@@ -164,6 +166,10 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(), Essentia
 
     override fun onPreeditEmptyStateUpdate(empty: Boolean) {
         currentKeyboard?.onPreeditEmptyStateUpdate(empty)
+    }
+
+    override fun onStatusAreaUpdate(actions: Array<Action>) {
+        currentKeyboard?.onStatusAreaUpdate(actions)
     }
 
     override fun onPunctuationUpdate(mapping: Map<String, String>) {
