@@ -316,6 +316,9 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
                 heightResizeButton.setOnClickListener {
                     inputView.showHeightResizeOverlay()
                 }
+                widthResizeButton.setOnClickListener {
+                    inputView.showWidthResizeOverlay()
+                }
                 addLanguageButton.setOnClickListener {
                     windowManager.attachWindow(LanguageManagerWindow())
                 }

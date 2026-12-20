@@ -19,6 +19,7 @@ import android.graphics.drawable.StateListDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.animation.DecelerateInterpolator
 import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.annotation.ColorInt
@@ -156,6 +157,8 @@ abstract class KeyView(ctx: Context, val theme: Theme, val def: KeyDef.Appearanc
             )
         } else if (bordered && borderStroke) {
             StateListDrawable().apply {
+                setEnterFadeDuration(0)
+                setExitFadeDuration(110)
                 addState(
                     intArrayOf(android.R.attr.state_pressed),
                     borderedKeyBackgroundDrawable(
@@ -166,6 +169,8 @@ abstract class KeyView(ctx: Context, val theme: Theme, val def: KeyDef.Appearanc
             }
         } else {
             StateListDrawable().apply {
+                setEnterFadeDuration(0)
+                setExitFadeDuration(110)
                 addState(
                     intArrayOf(android.R.attr.state_pressed),
                     // use mask drawable as highlight directly
@@ -180,15 +185,46 @@ abstract class KeyView(ctx: Context, val theme: Theme, val def: KeyDef.Appearanc
         else InsetDrawable(ColorDrawable(color), hMargin, vMargin, hMargin, vMargin)
     }
 
+    override fun setPressed(pressed: Boolean) {
+        val wasPressed = isPressed
+        super.setPressed(pressed)
+        if (wasPressed == pressed) return
+        appearanceView.animate().cancel()
+        if (pressed) {
+            appearanceView.animate()
+                .scaleX(0.94f)
+                .scaleY(0.94f)
+                .translationY(dp(0.8f))
+                .setDuration(45L)
+                .setInterpolator(PRESS_IN_INTERPOLATOR)
+                .start()
+        } else {
+            appearanceView.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .translationY(0f)
+                .setDuration(120L)
+                .setInterpolator(PRESS_OUT_INTERPOLATOR)
+                .start()
+        }
+    }
+
     override fun setEnabled(enabled: Boolean) {
         super.setEnabled(enabled)
         appearanceView.alpha = if (enabled) 1f else styledFloat(android.R.attr.disabledAlpha)
     }
 
     fun updateBounds() {
-        val (x, y) = cachedLocation.also { appearanceView.getLocationInWindow(it) }
-        cachedBounds.set(x, y, x + appearanceView.width, y + appearanceView.height)
+        val (x, y) = cachedLocation.also { getLocationInWindow(it) }
+        val left = x + appearanceView.left
+        val top = y + appearanceView.top
+        cachedBounds.set(left, top, left + appearanceView.width, top + appearanceView.height)
         boundsValid = true
+    }
+
+    companion object {
+        private val PRESS_IN_INTERPOLATOR = DecelerateInterpolator(1.2f)
+        private val PRESS_OUT_INTERPOLATOR = DecelerateInterpolator(1.8f)
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {

@@ -6,6 +6,8 @@ package org.fcitx.fcitx5.android.input.keyboard
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Configuration
+import android.util.TypedValue
 import android.view.View
 import androidx.annotation.Keep
 import androidx.core.view.allViews
@@ -18,6 +20,7 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreference
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.input.popup.PopupAction
+import splitties.dimensions.dp
 import splitties.views.existingOrNewId
 import splitties.views.imageResource
 
@@ -174,9 +177,33 @@ class TextKeyboard(
     private var jpKatakanaActive: Boolean = false
     private var punctuationMapping: Map<String, String> = mapOf()
 
+    private val textSidePadding = AppPrefs.getInstance().keyboard.textKeyboardSidePadding
+    private val textSidePaddingLandscape = AppPrefs.getInstance().keyboard.textKeyboardSidePaddingLandscape
+
+    @Keep
+    private val textSidePaddingListener = ManagedPreference.OnChangeListener<Int> { _, _ ->
+        applyTextSidePadding()
+    }
+
+    private fun applyTextSidePadding() {
+        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val paddingDp = if (isLandscape) {
+            textSidePaddingLandscape.getValue()
+        } else {
+            textSidePadding.getValue()
+        }.coerceIn(0, if (isLandscape) 160 else 80)
+        val paddingPx = dp(paddingDp)
+        if (paddingLeft != paddingPx || paddingRight != paddingPx) {
+            setPadding(paddingPx, 0, paddingPx, 0)
+        }
+    }
+
     init {
         altKeyByViewId // assign unique view ids up front for popup lookup
         spaceSwipeBehavior.registerOnChangeListener(spaceSwipeBehaviorListener)
+        textSidePadding.registerOnChangeListener(textSidePaddingListener)
+        textSidePaddingLandscape.registerOnChangeListener(textSidePaddingListener)
+        applyTextSidePadding()
         updateUiForLangMode()
     }
 
@@ -249,7 +276,7 @@ class TextKeyboard(
                     if (isSingleLetter && langMode == LangMode.Chinese && capsState != CapsState.None) {
                         transformed = KeyAction.CommitAction(action.act.uppercase())
                         if (capsState == CapsState.Once) {
-                            switchCapsState()
+                            resetCapsState()
                         }
                     } else {
                         when (capsState) {
@@ -261,7 +288,7 @@ class TextKeyboard(
                                     act = action.act.uppercase(),
                                     states = KeyStates(KeyState.Virtual, KeyState.Shift)
                                 )
-                                switchCapsState()
+                                resetCapsState()
                             }
                             CapsState.Lock -> {
                                 transformed = action.copy(
@@ -274,7 +301,7 @@ class TextKeyboard(
                 }
                 KeyActionListener.Source.Popup -> {
                     if (capsState == CapsState.Once) {
-                        switchCapsState()
+                        resetCapsState()
                     }
                     transformed = KeyAction.CommitAction(action.act)
                 }
@@ -286,8 +313,10 @@ class TextKeyboard(
     }
 
     override fun onAttach() {
+        super.onAttach()
         capsState = CapsState.None
         updateCapsButtonIcon()
+        applyTextSidePadding()
         updateUiForLangMode()
     }
 
@@ -381,9 +410,17 @@ class TextKeyboard(
             } else {
                 when (capsState) {
                     CapsState.None -> CapsState.Once
-                    else -> CapsState.None
+                    CapsState.Once -> CapsState.Lock
+                    CapsState.Lock -> CapsState.None
                 }
             }
+        updateCapsButtonIcon()
+        updateAlphabetKeys()
+    }
+
+    private fun resetCapsState() {
+        if (capsState == CapsState.None) return
+        capsState = CapsState.None
         updateCapsButtonIcon()
         updateAlphabetKeys()
     }
@@ -427,12 +464,24 @@ class TextKeyboard(
     }
 
     private fun updateAlphabetKeys() {
+        val isCapsActive = capsState != CapsState.None
+        val letterSizeDp = if (isCapsActive) 23.5f else 19f
+        val letterSizePx = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            letterSizeDp,
+            resources.displayMetrics
+        )
         altTextKeys.forEach {
             val def = it.def as? KeyDef.Appearance.AltText ?: return@forEach
             val base = def.displayText
             if (base == "ー") return@forEach
             it.mainText.text = mainLabelFor(base)
             it.altText.text = subSymbolFor(base)
+            if (base.length == 1 && base[0].isLetter()) {
+                if (kotlin.math.abs(it.mainText.textSize - letterSizePx) > 0.5f) {
+                    it.mainText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, letterSizeDp)
+                }
+            }
         }
     }
 

@@ -157,6 +157,18 @@ class CommonKeyActionListener :
                     refreshAnthyCandidatesIfReady()
                 }
                 is SymAction -> service.postFcitxJob {
+                    if (action.sym.sym == FcitxKeyMapping.FcitxKey_BackSpace) {
+                        val hasPreedit =
+                            clientPreeditCached.isNotEmpty() || inputPanelCached.preedit.isNotEmpty()
+                        val hasPredictionOnly = !hasPreedit && horizontalCandidate.adapter.total > 0
+                        if (hasPredictionOnly) {
+                            reset()
+                            service.lifecycleScope.launch {
+                                service.handleBackspaceKey()
+                            }
+                            return@postFcitxJob
+                        }
+                    }
                     sendKey(action.sym, action.states)
                     if (action.sym.sym == FcitxKeyMapping.FcitxKey_BackSpace) {
                         refreshAnthyCandidatesIfReady()

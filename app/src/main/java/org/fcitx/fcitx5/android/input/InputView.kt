@@ -36,6 +36,7 @@ import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardHeightPercentBase.DisplayMetrics
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardHeightPercentBase.RealSize
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardHeightOverlay
+import org.fcitx.fcitx5.android.input.keyboard.KeyboardWidthOverlay
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardWindow
 import org.fcitx.fcitx5.android.input.picker.emojiPicker
 import org.fcitx.fcitx5.android.input.picker.emoticonPicker
@@ -216,12 +217,26 @@ class InputView(
         }
     }
 
+    private val widthOverlay: KeyboardWidthOverlay by lazy {
+        KeyboardWidthOverlay(themedContext, theme)
+    }
+
     fun showHeightResizeOverlay() {
+        widthOverlay.hide()
         heightOverlay.show()
     }
 
     fun hideHeightResizeOverlay() {
         heightOverlay.hide()
+    }
+
+    fun showWidthResizeOverlay() {
+        heightOverlay.hide()
+        widthOverlay.show()
+    }
+
+    fun hideWidthResizeOverlay() {
+        widthOverlay.hide()
     }
 
     init {
@@ -287,6 +302,12 @@ class InputView(
                 startOfParent()
                 endOfParent()
             })
+            add(widthOverlay, lParams(matchParent, matchConstraints) {
+                topOfParent()
+                above(bottomPaddingSpace)
+                startOfParent()
+                endOfParent()
+            })
         }
 
         updateKeyboardSize()
@@ -341,6 +362,21 @@ class InputView(
                 Timber.w(it, "Failed to apply default anthy config")
             }
         }
+        if (!internal.pinyinDefaultsApplied.getValue()) {
+            runCatching {
+                val raw = fcitxApi.getAddonConfig("pinyin")
+                val cfg = raw.findByName("cfg") ?: return@runCatching
+                cfg.getOrCreate("SymbolsEnabled").value = "False"
+                cfg.getOrCreate("Prediction").value = "True"
+                cfg.getOrCreate("PredictionSize").value = "30"
+                cfg.getOrCreate("BackspaceBehaviorOnPrediction").value = "Clear candidates & backspace"
+                cfg.getOrCreate("Learning").value = "True"
+                fcitxApi.setAddonConfig("pinyin", cfg)
+                internal.pinyinDefaultsApplied.setValue(true)
+            }.onFailure {
+                Timber.w(it, "Failed to apply default pinyin config")
+            }
+        }
     }
 
     private fun updateKeyboardSize() {
@@ -393,6 +429,7 @@ class InputView(
      */
     fun startInput(info: EditorInfo, capFlags: CapabilityFlags, restarting: Boolean = false) {
         hideHeightResizeOverlay()
+        hideWidthResizeOverlay()
         broadcaster.onStartInput(info, capFlags)
         returnKeyDrawable.updateDrawableOnEditorInfo(info)
         if (focusChangeResetKeyboard || !restarting) {

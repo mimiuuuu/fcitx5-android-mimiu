@@ -58,6 +58,10 @@ class ButtonsBarUi(override val ctx: Context, private val theme: Theme) : Ui {
         contentDescription = ctx.getString(R.string.adjust_keyboard_height)
     }
 
+    val widthResizeButton = toolButton(R.drawable.ic_width_shrink).apply {
+        contentDescription = ctx.getString(R.string.adjust_keyboard_width)
+    }
+
     val addLanguageButton = toolButton(R.drawable.ic_add_language).apply {
         contentDescription = ctx.getString(R.string.add_language)
     }

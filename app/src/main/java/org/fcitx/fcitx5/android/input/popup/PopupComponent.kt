@@ -12,6 +12,8 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -57,14 +59,14 @@ class PopupComponent :
     private var clearAllPillText: TextView? = null
     private var clearAllPillBg: GradientDrawable? = null
 
-    private val keyBottomMargin by lazy {
-        context.dp(ThemeManager.prefs.keyVerticalMargin.getValue())
-    }
     private val popupWidth by lazy {
         context.dp(38)
     }
-    private val popupHeight by lazy {
-        context.dp(116)
+    private val popupPreviewHeight by lazy {
+        context.dp(42)
+    }
+    private val popupPreviewGap by lazy {
+        context.dp(6)
     }
     private val popupKeyHeight by lazy {
         context.dp(48)
@@ -72,7 +74,9 @@ class PopupComponent :
     private val popupRadius by lazy {
         context.dp(ThemeManager.prefs.keyRadius.getValue()).toFloat()
     }
-    private val hideThreshold = 100L
+    private val hideThreshold = 55L
+    private val popupShowInterpolator = DecelerateInterpolator(1.8f)
+    private val popupHideInterpolator = AccelerateInterpolator(1.5f)
 
     private val rootLocation = intArrayOf(0, 0)
     private val rootBounds: Rect = Rect()
@@ -93,25 +97,56 @@ class PopupComponent :
         }
     }
 
+    private fun positionPreviewPopup(popup: PopupEntryUi, bounds: Rect) {
+        val targetWidth = maxOf(bounds.width() + context.dp(6), context.dp(40))
+        val targetHeight = popupPreviewHeight
+        val pad = context.dp(4)
+        val rootW = if (rootBounds.width() > 0) rootBounds.width() else root.width
+        val rawLeft = bounds.centerX() - rootBounds.left - targetWidth / 2
+        val targetLeft = if (rootW > targetWidth + pad * 2) {
+            rawLeft.coerceIn(pad, rootW - targetWidth - pad)
+        } else {
+            rawLeft.coerceAtLeast(0)
+        }
+        val targetTop = (bounds.top - rootBounds.top - targetHeight - popupPreviewGap)
+            .coerceAtLeast(context.dp(2))
+        val lp = (popup.root.layoutParams as? FrameLayout.LayoutParams)
+            ?: FrameLayout.LayoutParams(targetWidth, targetHeight)
+        lp.width = targetWidth
+        lp.height = targetHeight
+        lp.leftMargin = targetLeft
+        lp.topMargin = targetTop
+        popup.root.layoutParams = lp
+    }
+
     private fun showPopup(viewId: Int, content: String, bounds: Rect) {
         showingEntryUi[viewId]?.apply {
-            dismissJobs[viewId]?.also {
-                dismissJobs.remove(viewId)?.cancel()
-            }
+            dismissJobs.remove(viewId)?.cancel()
             lastShowTime = System.currentTimeMillis()
             setText(content)
+            positionPreviewPopup(this, bounds)
+            root.animate().cancel()
+            root.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .translationY(0f)
+                .setDuration(60L)
+                .setInterpolator(popupShowInterpolator)
+                .start()
             return
         }
         val popup = (freeEntryUi.poll()
-            ?: PopupEntryUi(context, theme, popupKeyHeight, popupRadius)).apply {
+            ?: PopupEntryUi(context, theme, popupRadius)).apply {
             lastShowTime = System.currentTimeMillis()
             setText(content)
         }
-        popup.root.layoutParams = FrameLayout.LayoutParams(popupWidth, popupHeight).apply {
-            // align popup bottom with key border bottom [^1]
-            topMargin = bounds.bottom - popupHeight - keyBottomMargin
-            leftMargin = (bounds.left + bounds.right - popupWidth) / 2
-        }
+        positionPreviewPopup(popup, bounds)
+        popup.root.animate().cancel()
+        popup.root.alpha = 0f
+        popup.root.scaleX = 0.86f
+        popup.root.scaleY = 0.86f
+        popup.root.translationY = context.dp(8f)
         // make sure that popup.root does not have parent view before adding it under root container
         // it's wired that on some devices it would have a parent view despite it was newly created
         // or just polled from freeEntryUi
@@ -122,10 +157,31 @@ class PopupComponent :
             root.addView(popup.root)
         }
         showingEntryUi[viewId] = popup
+        popup.root.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .translationY(0f)
+            .setDuration(75L)
+            .setInterpolator(popupShowInterpolator)
+            .start()
     }
 
     private fun updatePopup(viewId: Int, content: String) {
-        showingEntryUi[viewId]?.setText(content)
+        showingEntryUi[viewId]?.let { popup ->
+            if (!popup.textView.text.contentEquals(content)) {
+                popup.setText(content)
+                popup.root.animate().cancel()
+                popup.root.scaleX = 1.08f
+                popup.root.scaleY = 1.08f
+                popup.root.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(80L)
+                    .setInterpolator(popupShowInterpolator)
+                    .start()
+            }
+        }
     }
 
     private fun showKeyboard(viewId: Int, keyboard: KeyDef.Popup.Keyboard, bounds: Rect) {
@@ -144,8 +200,9 @@ class PopupComponent :
                 labels = keyboard.items
             }
         }
-        // clear popup preview text         OR create empty popup preview
-        showingEntryUi[viewId]?.setText("") ?: showPopup(viewId, "", bounds)
+        showingEntryUi[viewId]?.let {
+            dismissPopupEntryImmediately(viewId, it)
+        }
         val keyboardUi = PopupKeyboardUi(
             context,
             theme,
@@ -155,8 +212,7 @@ class PopupComponent :
             popupRadius,
             popupWidth,
             popupKeyHeight,
-            // position popup keyboard higher, because of [^1]
-            popupHeight + keyBottomMargin,
+            bounds.height() + popupKeyHeight + context.dp(8),
             keys,
             labels
         )
@@ -165,7 +221,7 @@ class PopupComponent :
 
     private fun showMenu(viewId: Int, menu: KeyDef.Popup.Menu, bounds: Rect) {
         showingEntryUi[viewId]?.let {
-            dismissPopupEntry(viewId, it)
+            dismissPopupEntryImmediately(viewId, it)
         }
         val menuUi = PopupMenuUi(
             context,
@@ -198,6 +254,7 @@ class PopupComponent :
 
     private fun dismissPopup(viewId: Int) {
         dismissPopupContainer(viewId)
+        dismissJobs.remove(viewId)?.cancel()
         showingEntryUi[viewId]?.also {
             val timeLeft = it.lastShowTime + hideThreshold - System.currentTimeMillis()
             if (timeLeft <= 0L) {
@@ -220,8 +277,37 @@ class PopupComponent :
     }
 
     private fun dismissPopupEntry(viewId: Int, popup: PopupEntryUi) {
+        popup.root.animate().cancel()
+        popup.root.animate()
+            .alpha(0f)
+            .scaleX(0.92f)
+            .scaleY(0.92f)
+            .translationY(context.dp(4f))
+            .setDuration(90L)
+            .setInterpolator(popupHideInterpolator)
+            .withEndAction {
+                if (showingEntryUi[viewId] === popup) {
+                    showingEntryUi.remove(viewId)
+                    root.removeView(popup.root)
+                    popup.root.alpha = 1f
+                    popup.root.scaleX = 1f
+                    popup.root.scaleY = 1f
+                    popup.root.translationY = 0f
+                    freeEntryUi.add(popup)
+                }
+            }
+            .start()
+    }
+
+    private fun dismissPopupEntryImmediately(viewId: Int, popup: PopupEntryUi) {
+        dismissJobs.remove(viewId)?.cancel()
+        popup.root.animate().cancel()
         showingEntryUi.remove(viewId)
         root.removeView(popup.root)
+        popup.root.alpha = 1f
+        popup.root.scaleX = 1f
+        popup.root.scaleY = 1f
+        popup.root.translationY = 0f
         freeEntryUi.add(popup)
     }
 
@@ -325,7 +411,12 @@ class PopupComponent :
         showingContainerUi.clear()
         // too too
         showingEntryUi.forEach { (_, entry) ->
+            entry.root.animate().cancel()
             root.removeView(entry.root)
+            entry.root.alpha = 1f
+            entry.root.scaleX = 1f
+            entry.root.scaleY = 1f
+            entry.root.translationY = 0f
             freeEntryUi.add(entry)
         }
         showingEntryUi.clear()

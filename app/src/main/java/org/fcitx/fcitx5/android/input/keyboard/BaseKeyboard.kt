@@ -75,7 +75,7 @@ abstract class BaseKeyboard(
 
     private val selectionSwipeThreshold = dp(10f)
     private val inputSwipeThreshold = dp(24f)
-    private val spaceLangSwipeThreshold = dp(32f)
+    private val spaceLangSwipeThreshold = dp(44f)
 
     // a rather large threshold effectively disables swipe of the direction
     private val disabledSwipeThreshold = dp(800f)
@@ -155,16 +155,35 @@ abstract class BaseKeyboard(
                 view.swipeThresholdX = spaceLangSwipeThreshold
                 view.swipeThresholdY = disabledSwipeThreshold
                 var triggered = false
+                var cancelled = false
+                var downX = 0f
+                var downY = 0f
+                val verticalTolerance = dp(8f)
+                val verticalCancelThreshold = dp(20f)
                 view.onGestureListener = OnGestureListener { v, event ->
                     when (event.type) {
                         GestureType.Down -> {
                             triggered = false
+                            downX = event.x
+                            downY = event.y
+                            cancelled = downX < 0f || downX > v.width || downY < 0f || downY > v.height
                             false
                         }
                         GestureType.Move -> {
-                            if (!triggered && event.countX != 0) {
+                            if (triggered || cancelled) return@OnGestureListener false
+                            val dx = event.x - downX
+                            val dy = event.y - downY
+                            val absDx = dx.absoluteValue
+                            val absDy = dy.absoluteValue
+                            val outOfSpaceBand =
+                                event.y < -verticalTolerance || event.y > v.height + verticalTolerance
+                            if (outOfSpaceBand || (absDy >= verticalCancelThreshold && absDy > absDx)) {
+                                cancelled = true
+                                return@OnGestureListener false
+                            }
+                            if (absDx >= spaceLangSwipeThreshold && absDx >= absDy * 1.6f) {
                                 triggered = true
-                                onAction(KeyAction.SpaceSwipeLangSwitchAction(forward = event.countX > 0))
+                                onAction(KeyAction.SpaceSwipeLangSwitchAction(forward = dx > 0f))
                                 InputFeedbacks.hapticFeedback(v)
                                 true
                             } else {
@@ -173,6 +192,7 @@ abstract class BaseKeyboard(
                         }
                         GestureType.Up -> {
                             triggered = false
+                            cancelled = false
                             false
                         }
                     }

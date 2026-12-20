@@ -39,6 +39,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val needNotifications = bool("need_notifications", true)
         val androidKeyboardDefaultsApplied = bool("androidkeyboard_defaults_applied", false)
         val anthyDefaultsApplied = bool("anthy_defaults_v2", false)
+        val pinyinDefaultsApplied = bool("pinyin_defaults_v1", false)
     }
 
     inner class Advanced : ManagedPreferenceCategory(R.string.advanced, sharedPreferences) {
@@ -144,7 +145,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val inlineSuggestions = switch(R.string.inline_suggestions, "inline_suggestions", true)
         val toolbarNumRowOnPassword =
             switch(R.string.toolbar_num_row_on_password, "toolbar_num_row_on_password", true)
-        val popupOnKeyPress = switch(R.string.popup_on_key_press, "popup_on_key_press", false)
+        val popupOnKeyPress = switch(R.string.popup_on_key_press, "popup_on_key_press", true)
         val keepLettersUppercase = switch(
             R.string.keep_keyboard_letters_uppercase,
             "keep_keyboard_letters_uppercase",
@@ -229,6 +230,26 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             )
             keyboardSidePadding = primary
             keyboardSidePaddingLandscape = secondary
+        }
+
+        val textKeyboardSidePadding: ManagedPreference.PInt
+        val textKeyboardSidePaddingLandscape: ManagedPreference.PInt
+
+        init {
+            val (primary, secondary) = twinInt(
+                R.string.text_keyboard_side_padding,
+                R.string.portrait,
+                "text_keyboard_side_padding",
+                0,
+                R.string.landscape,
+                "text_keyboard_side_padding_landscape",
+                0,
+                0,
+                160,
+                "dp"
+            )
+            textKeyboardSidePadding = primary
+            textKeyboardSidePaddingLandscape = secondary
         }
 
         val keyboardBottomPadding: ManagedPreference.PInt

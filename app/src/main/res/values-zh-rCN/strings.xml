@@ -329,6 +329,8 @@
     <string name="follow_system_time_day_night">跟随系统时间切换日夜模式</string>
     <string name="follow_system_time_day_night_summary">19:00–07:00 自动夜间模式，07:00–19:00 自动白天模式</string>
     <string name="adjust_keyboard_height">调整键盘高度</string>
+    <string name="adjust_keyboard_width">调整 26 键左右内缩</string>
+    <string name="text_keyboard_side_padding">26 键左右内缩</string>
     <string name="emoji_panel">表情</string>
     <string name="add_language">添加语言</string>
     <string name="language_manager_title">添加语言与插件</string>
