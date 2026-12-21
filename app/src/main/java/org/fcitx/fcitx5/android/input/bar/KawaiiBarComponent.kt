@@ -116,6 +116,7 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
     private var isCapabilityFlagsPassword: Boolean = false
     private var isKeyboardLayoutNumber: Boolean = false
     private var isToolbarManuallyToggled: Boolean = false
+    private var isPreeditEmpty: Boolean = true
 
     private enum class NumberRowState { Auto, ForceShow, ForceHide }
 
@@ -371,19 +372,39 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
     }
 
     val expandButtonStateMachine = ExpandButtonStateMachine.new {
-        when (it) {
-            ClickToAttachWindow -> {
-                setExpandButtonToAttach()
-                setExpandButtonEnabled(true)
-            }
+        updateCandidateRightButton(it)
+    }
+
+    private fun updateCandidateRightButton(state: ExpandButtonStateMachine.State = expandButtonStateMachine.currentState) {
+        when (state) {
             ClickToDetachWindow -> {
                 setExpandButtonToDetach()
                 setExpandButtonEnabled(true)
             }
+            ClickToAttachWindow -> {
+                if (isPreeditEmpty) {
+                    setExpandButtonToHideKeyboard()
+                    setExpandButtonEnabled(true)
+                } else {
+                    setExpandButtonToAttach()
+                    setExpandButtonEnabled(true)
+                }
+            }
             Hidden -> {
-                setExpandButtonEnabled(false)
+                if (isPreeditEmpty) {
+                    setExpandButtonToHideKeyboard()
+                    setExpandButtonEnabled(true)
+                } else {
+                    setExpandButtonEnabled(false)
+                }
             }
         }
+    }
+
+    private fun setExpandButtonToHideKeyboard() {
+        candidateUi.expandButton.setOnClickListener(hideKeyboardCallback)
+        candidateUi.expandButton.setIcon(R.drawable.ic_baseline_arrow_drop_down_24)
+        candidateUi.expandButton.contentDescription = context.getString(R.string.hide_keyboard)
     }
 
     // set expand candidate button to create expand candidate
@@ -465,10 +486,14 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
             shouldShowVoiceInput,
             if (shouldShowVoiceInput) switchToVoiceInputCallback else hideKeyboardCallback
         )
+        isPreeditEmpty = true
+        updateCandidateRightButton()
         evalIdleUiState()
     }
 
     override fun onPreeditEmptyStateUpdate(empty: Boolean) {
+        isPreeditEmpty = empty
+        updateCandidateRightButton()
         barStateMachine.push(PreeditUpdated, PreeditEmpty to empty)
     }
 

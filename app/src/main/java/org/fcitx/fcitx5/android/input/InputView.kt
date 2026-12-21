@@ -371,6 +371,14 @@ class InputView(
                 cfg.getOrCreate("PredictionSize").value = "30"
                 cfg.getOrCreate("BackspaceBehaviorOnPrediction").value = "Clear candidates & backspace"
                 cfg.getOrCreate("Learning").value = "True"
+                cfg.getOrCreate("Number of sentence").value = "3"
+                val fuzzy = cfg.getOrCreate("Fuzzy")
+                fuzzy.getOrCreate("PartialFinal").value = "True"
+                fuzzy.getOrCreate("Inner").value = "True"
+                fuzzy.getOrCreate("InnerShort").value = "True"
+                fuzzy.getOrCreate("NG_GN").value = "True"
+                fuzzy.getOrCreate("VE_UE").value = "True"
+                fuzzy.getOrCreate("Correction").value = "QWERTY"
                 fcitxApi.setAddonConfig("pinyin", cfg)
                 internal.pinyinDefaultsApplied.setValue(true)
             }.onFailure {

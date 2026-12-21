@@ -52,4 +52,6 @@ sealed class KeyAction {
     data class SubSymbolAction(val baseKey: String) : KeyAction()
 
     data object BottomLeftSwitchAction : KeyAction()
+
+    data class TransposeLastKeyAction(val first: String, val second: String) : KeyAction()
 }

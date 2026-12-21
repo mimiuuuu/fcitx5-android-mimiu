@@ -475,7 +475,7 @@ abstract class BaseKeyboard(
         val x1 = x.roundToInt() + bounds.left
         val y1 = y0 + bounds.top
         return row.children.find {
-            if (it !is KeyView) false else it.bounds.contains(x1, y1)
+            if (it !is KeyView || it.visibility != View.VISIBLE) false else it.bounds.contains(x1, y1)
         }
     }
 

@@ -7,6 +7,7 @@ package org.fcitx.fcitx5.android.input.picker
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
@@ -14,6 +15,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -33,7 +35,6 @@ import org.fcitx.fcitx5.android.utils.rippleDrawable
 import splitties.dimensions.dp
 import splitties.views.backgroundColor
 import splitties.views.dsl.constraintlayout.above
-import splitties.views.dsl.constraintlayout.below
 import splitties.views.dsl.constraintlayout.bottomOfParent
 import splitties.views.dsl.constraintlayout.lParams
 import splitties.views.dsl.constraintlayout.leftOfParent
@@ -60,16 +61,37 @@ class SymbolPanelLayout(
 
     private val keyRipple by ThemeManager.prefs.keyRippleEffect
 
-    private val sidebarTabs = mutableListOf<TextView>()
+    private data class SidebarTabHolder(
+        val container: FrameLayout,
+        val indicator: View,
+        val label: TextView
+    )
+
+    private val sidebarTabs = mutableListOf<SidebarTabHolder>()
     private var selectedCategoryIndex = -1
+
+    private fun pressFeedbackDrawable() =
+        if (keyRipple) rippleDrawable(theme.keyPressHighlightColor)
+        else pressHighlightDrawable(theme.keyPressHighlightColor)
+
+    private fun roundedKeyBg(color: Int, radiusDp: Float = 8f, strokeAlpha: Float = 0.22f) =
+        GradientDrawable().apply {
+            cornerRadius = dp(radiusDp)
+            setColor(color)
+            if (strokeAlpha > 0f) {
+                setStroke(dp(1), theme.dividerColor.alpha(strokeAlpha))
+            }
+        }
 
     private val sidebarList = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
+        setPadding(dp(6), dp(6), dp(4), dp(6))
     }
 
     private val sidebarScroll = ScrollView(context).apply {
         isVerticalScrollBarEnabled = false
-        backgroundColor = theme.altKeyBackgroundColor
+        overScrollMode = View.OVER_SCROLL_NEVER
+        backgroundColor = theme.backgroundColor
         addView(
             sidebarList,
             ViewGroup.LayoutParams(
@@ -79,22 +101,31 @@ class SymbolPanelLayout(
         )
     }
 
-    private val verticalDivider = View(context).apply {
-        backgroundColor = theme.dividerColor
-    }
-
-    private val horizontalDivider = View(context).apply {
-        backgroundColor = theme.dividerColor
-    }
-
     private val gridLayoutManager = GridLayoutManager(context, 4)
     private val gridAdapter = SymbolGridAdapter()
 
     val recyclerView = RecyclerView(context).apply {
         layoutManager = gridLayoutManager
         adapter = gridAdapter
-        backgroundColor = theme.keyBackgroundColor
+        backgroundColor = theme.backgroundColor
+        clipToPadding = false
+        setPadding(dp(3), dp(5), dp(5), dp(5))
+        overScrollMode = View.OVER_SCROLL_NEVER
         itemAnimator = null
+    }
+
+    private val emptyHint = TextView(context).apply {
+        text = "暂无最近使用的符号"
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f)
+        setTextColor(theme.altKeyTextColor.alpha(0.55f))
+        gravity = Gravity.CENTER
+        visibility = View.GONE
+    }
+
+    private val gridContainer = FrameLayout(context).apply {
+        backgroundColor = theme.backgroundColor
+        addView(recyclerView, FrameLayout.LayoutParams(matchParent, matchParent))
+        addView(emptyHint, FrameLayout.LayoutParams(matchParent, matchParent, Gravity.CENTER))
     }
 
     private val lockIcon = ImageView(context).apply {
@@ -104,35 +135,44 @@ class SymbolPanelLayout(
     }
 
     private val lockButton = FrameLayout(context).apply {
-        val iconSize = dp(22)
+        val iconSize = dp(20)
         addView(
             lockIcon,
             FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER)
         )
-        foreground = if (keyRipple) rippleDrawable(theme.keyPressHighlightColor)
-        else pressHighlightDrawable(theme.keyPressHighlightColor)
+        background = roundedKeyBg(theme.altKeyBackgroundColor, 8f, 0.16f)
+        outlineProvider = ViewOutlineProvider.BACKGROUND
+        clipToOutline = true
+        foreground = pressFeedbackDrawable()
         contentDescription = context.getString(R.string.symbol_panel_lock)
         setOnClickListener { onLockClick?.invoke() }
     }
 
-    private val pageUpButton = ImageView(context).apply {
-        scaleType = ImageView.ScaleType.CENTER_INSIDE
-        imageResource = R.drawable.ic_baseline_expand_less_24
-        imageTintList = ColorStateList.valueOf(theme.altKeyTextColor)
-        setPadding(0, dp(10), 0, dp(10))
-        background = if (keyRipple) rippleDrawable(theme.keyPressHighlightColor)
-        else pressHighlightDrawable(theme.keyPressHighlightColor)
-        setOnClickListener { scrollPage(-1) }
+    private fun makeBottomIconButton(
+        iconRes: Int,
+        onClick: () -> Unit
+    ): FrameLayout {
+        val icon = ImageView(context).apply {
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+            imageResource = iconRes
+            imageTintList = ColorStateList.valueOf(theme.altKeyTextColor)
+        }
+        return FrameLayout(context).apply {
+            addView(icon, FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
+            background = roundedKeyBg(theme.altKeyBackgroundColor, 8f, 0.16f)
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
+            foreground = pressFeedbackDrawable()
+            setOnClickListener { onClick() }
+        }
     }
 
-    private val pageDownButton = ImageView(context).apply {
-        scaleType = ImageView.ScaleType.CENTER_INSIDE
-        imageResource = R.drawable.ic_baseline_expand_more_24
-        imageTintList = ColorStateList.valueOf(theme.altKeyTextColor)
-        setPadding(0, dp(10), 0, dp(10))
-        background = if (keyRipple) rippleDrawable(theme.keyPressHighlightColor)
-        else pressHighlightDrawable(theme.keyPressHighlightColor)
-        setOnClickListener { scrollPage(1) }
+    private val pageUpButton = makeBottomIconButton(R.drawable.ic_baseline_expand_less_24) {
+        scrollPage(-1)
+    }
+
+    private val pageDownButton = makeBottomIconButton(R.drawable.ic_baseline_expand_more_24) {
+        scrollPage(1)
     }
 
     private val backspaceIcon = ImageView(context).apply {
@@ -142,13 +182,15 @@ class SymbolPanelLayout(
     }
 
     private val backspaceButton = CustomGestureView(context).apply {
-        val iconSize = dp(22)
+        val iconSize = dp(20)
         addView(
             backspaceIcon,
             FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER)
         )
-        foreground = if (keyRipple) rippleDrawable(theme.keyPressHighlightColor)
-        else pressHighlightDrawable(theme.keyPressHighlightColor)
+        background = roundedKeyBg(theme.altKeyBackgroundColor, 8f, 0.16f)
+        outlineProvider = ViewOutlineProvider.BACKGROUND
+        clipToOutline = true
+        foreground = pressFeedbackDrawable()
         repeatEnabled = true
         onRepeatListener = { onBackspaceAction?.invoke() }
         setOnClickListener { onBackspaceAction?.invoke() }
@@ -160,56 +202,48 @@ class SymbolPanelLayout(
         setTypeface(typeface, Typeface.BOLD)
         gravity = Gravity.CENTER
         setTextColor(theme.accentKeyTextColor)
-        background = GradientDrawable().apply {
-            cornerRadius = dp(6f)
-            setColor(theme.accentKeyBackgroundColor)
-        }
-        foreground = if (keyRipple) rippleDrawable(theme.keyPressHighlightColor)
-        else pressHighlightDrawable(theme.keyPressHighlightColor)
+        background = roundedKeyBg(theme.accentKeyBackgroundColor, 8f, 0f)
+        outlineProvider = ViewOutlineProvider.BACKGROUND
+        clipToOutline = true
+        foreground = pressFeedbackDrawable()
         setOnClickListener { onReturnClick?.invoke() }
     }
 
     private val bottomBar = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        backgroundColor = theme.altKeyBackgroundColor
-        setPadding(dp(4), dp(4), dp(4), dp(4))
+        backgroundColor = theme.backgroundColor
+        setPadding(dp(6), dp(3), dp(6), dp(6))
         addView(lockButton, LinearLayout.LayoutParams(0, matchParent, 1f).apply {
-            marginEnd = dp(2)
+            marginEnd = dp(5)
         })
-        addView(pageUpButton, LinearLayout.LayoutParams(0, matchParent, 1f))
-        addView(pageDownButton, LinearLayout.LayoutParams(0, matchParent, 1f))
-        addView(backspaceButton, LinearLayout.LayoutParams(0, matchParent, 1f))
-        addView(returnButton, LinearLayout.LayoutParams(0, matchParent, 1.3f).apply {
-            marginStart = dp(4)
+        addView(pageUpButton, LinearLayout.LayoutParams(0, matchParent, 1f).apply {
+            marginEnd = dp(5)
         })
+        addView(pageDownButton, LinearLayout.LayoutParams(0, matchParent, 1f).apply {
+            marginEnd = dp(5)
+        })
+        addView(backspaceButton, LinearLayout.LayoutParams(0, matchParent, 1f).apply {
+            marginEnd = dp(5)
+        })
+        addView(returnButton, LinearLayout.LayoutParams(0, matchParent, 1.35f))
     }
 
     init {
         backgroundColor = theme.backgroundColor
 
-        add(sidebarScroll, lParams(dp(64), matchConstraints) {
+        add(sidebarScroll, lParams(dp(70), matchConstraints) {
             leftOfParent()
             topOfParent()
-            above(horizontalDivider)
-        })
-        add(verticalDivider, lParams(dp(1), matchConstraints) {
-            leftToRightOf(sidebarScroll)
-            topOfParent()
-            above(horizontalDivider)
-        })
-        add(recyclerView, lParams(matchConstraints, matchConstraints) {
-            leftToRightOf(verticalDivider)
-            rightOfParent()
-            topOfParent()
-            above(horizontalDivider)
-        })
-        add(horizontalDivider, lParams(matchConstraints, dp(1)) {
-            leftOfParent()
-            rightOfParent()
             above(bottomBar)
         })
-        add(bottomBar, lParams(matchConstraints, dp(48)) {
+        add(gridContainer, lParams(matchConstraints, matchConstraints) {
+            leftToRightOf(sidebarScroll)
+            rightOfParent()
+            topOfParent()
+            above(bottomBar)
+        })
+        add(bottomBar, lParams(matchConstraints, dp(50)) {
             leftOfParent()
             rightOfParent()
             bottomOfParent()
@@ -221,22 +255,52 @@ class SymbolPanelLayout(
         sidebarTabs.clear()
         selectedCategoryIndex = -1
         categories.forEachIndexed { index, category ->
-            val tab = TextView(context).apply {
+            val indicator = View(context).apply {
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(2f)
+                    setColor(theme.accentKeyBackgroundColor)
+                }
+                visibility = View.INVISIBLE
+            }
+            val label = TextView(context).apply {
                 text = category.label
                 gravity = Gravity.CENTER
-                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
-                setTextColor(theme.altKeyTextColor)
-                foreground = if (keyRipple) rippleDrawable(theme.keyPressHighlightColor)
-                else pressHighlightDrawable(theme.keyPressHighlightColor)
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f)
+                setTextColor(theme.altKeyTextColor.alpha(0.82f))
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            }
+            val container = FrameLayout(context).apply {
+                outlineProvider = ViewOutlineProvider.BACKGROUND
+                clipToOutline = true
+                foreground = pressFeedbackDrawable()
+                addView(
+                    indicator,
+                    FrameLayout.LayoutParams(dp(3), dp(16), Gravity.START or Gravity.CENTER_VERTICAL).apply {
+                        marginStart = dp(4)
+                    }
+                )
+                addView(
+                    label,
+                    FrameLayout.LayoutParams(matchParent, matchParent, Gravity.CENTER).apply {
+                        marginStart = dp(6)
+                        marginEnd = dp(4)
+                    }
+                )
                 setOnClickListener {
                     selectCategory(index)
                     onCategorySelected?.invoke(index)
                 }
             }
-            sidebarTabs.add(tab)
+            val holder = SidebarTabHolder(container, indicator, label)
+            sidebarTabs.add(holder)
             sidebarList.addView(
-                tab,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44))
+                container,
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38)).apply {
+                    if (index < categories.lastIndex) {
+                        bottomMargin = dp(4)
+                    }
+                }
             )
         }
     }
@@ -245,16 +309,23 @@ class SymbolPanelLayout(
         if (index !in sidebarTabs.indices) return
         if (selectedCategoryIndex in sidebarTabs.indices) {
             sidebarTabs[selectedCategoryIndex].apply {
-                backgroundColor = android.graphics.Color.TRANSPARENT
-                setTextColor(theme.altKeyTextColor)
-                setTypeface(null, Typeface.NORMAL)
+                container.background = GradientDrawable().apply {
+                    cornerRadius = dp(10f)
+                    setColor(Color.TRANSPARENT)
+                }
+                container.elevation = 0f
+                indicator.visibility = View.INVISIBLE
+                label.setTextColor(theme.altKeyTextColor.alpha(0.82f))
+                label.setTypeface(null, Typeface.NORMAL)
             }
         }
         selectedCategoryIndex = index
         sidebarTabs[index].apply {
-            backgroundColor = theme.keyBackgroundColor
-            setTextColor(theme.accentKeyBackgroundColor)
-            setTypeface(null, Typeface.BOLD)
+            container.background = roundedKeyBg(theme.keyBackgroundColor, 10f, 0.24f)
+            container.elevation = dp(1f)
+            indicator.visibility = View.VISIBLE
+            label.setTextColor(theme.accentKeyBackgroundColor)
+            label.setTypeface(null, Typeface.BOLD)
         }
     }
 
@@ -263,6 +334,7 @@ class SymbolPanelLayout(
             gridLayoutManager.spanCount = spanCount
         }
         gridAdapter.submitList(items, spanCount)
+        emptyHint.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
         if (scrollToTop) {
             recyclerView.scrollToPosition(0)
         }
@@ -272,14 +344,11 @@ class SymbolPanelLayout(
         if (locked) {
             lockIcon.imageResource = R.drawable.ic_lock_closed
             lockIcon.imageTintList = ColorStateList.valueOf(theme.accentKeyTextColor)
-            lockButton.background = GradientDrawable().apply {
-                cornerRadius = dp(6f)
-                setColor(theme.accentKeyBackgroundColor)
-            }
+            lockButton.background = roundedKeyBg(theme.accentKeyBackgroundColor, 8f, 0f)
         } else {
             lockIcon.imageResource = R.drawable.ic_lock_open
             lockIcon.imageTintList = ColorStateList.valueOf(theme.altKeyTextColor)
-            lockButton.background = null
+            lockButton.background = roundedKeyBg(theme.altKeyBackgroundColor, 8f, 0.16f)
         }
     }
 
@@ -293,8 +362,11 @@ class SymbolPanelLayout(
         private var items: List<String> = emptyList()
         private var spanCount: Int = 4
 
-        inner class Holder(val cell: FrameLayout, val textView: AutoScaleTextView) :
-            RecyclerView.ViewHolder(cell)
+        inner class Holder(
+            val wrapper: FrameLayout,
+            val card: FrameLayout,
+            val textView: AutoScaleTextView
+        ) : RecyclerView.ViewHolder(wrapper)
 
         @SuppressLint("NotifyDataSetChanged")
         fun submitList(newItems: List<String>, newSpanCount: Int) {
@@ -312,31 +384,34 @@ class SymbolPanelLayout(
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 setTextColor(theme.keyTextColor)
-                setPadding(dp(4), dp(2), dp(4), dp(2))
+                setPadding(dp(6), dp(2), dp(6), dp(2))
             }
-            val cell = FrameLayout(parent.context).apply {
-                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
-                background = GradientDrawable().apply {
-                    setColor(theme.keyBackgroundColor)
-                    setStroke(dp(1), theme.dividerColor.alpha(0.35f))
-                }
-                foreground = if (keyRipple) rippleDrawable(theme.keyPressHighlightColor)
-                else pressHighlightDrawable(theme.keyPressHighlightColor)
+            val card = FrameLayout(parent.context).apply {
+                background = roundedKeyBg(theme.keyBackgroundColor, 8f, 0.2f)
+                elevation = dp(0.8f)
+                outlineProvider = ViewOutlineProvider.BACKGROUND
+                clipToOutline = true
+                foreground = pressFeedbackDrawable()
                 addView(tv, FrameLayout.LayoutParams(matchParent, matchParent, gravityCenter))
             }
-            return Holder(cell, tv)
+            val wrapper = FrameLayout(parent.context).apply {
+                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
+                setPadding(dp(3), dp(3), dp(3), dp(3))
+                addView(card, FrameLayout.LayoutParams(matchParent, matchParent))
+            }
+            return Holder(wrapper, card, tv)
         }
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val sym = items[position]
             val textDip = when (spanCount) {
                 2 -> 14f
-                3 -> 15f
-                else -> 18f
+                3 -> 15.5f
+                else -> 19f
             }
             holder.textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textDip)
             holder.textView.text = sym
-            holder.cell.setOnClickListener {
+            holder.card.setOnClickListener {
                 onSymbolClick?.invoke(sym)
             }
         }
