@@ -51,9 +51,9 @@
   - 中 / 英 / 日 / 韩 26 键统一视觉规范，字母键顶部居中清晰标注上滑副符号（`TopCenter`），底栏 `,`/`!` 与 `.`/`?` 紧凑居中对齐。
   - 日语（Anthy）模式在第二行 `L` 右侧提供长音符键 `ー`，底行采用专属 6 键（`?123 | あ/ア | 、 | Space | 。 | ↵`）；韩语（Hangul）底行为 `?123 | ☺ | , | Space | . | ↵`。
   - 9 键数字键盘采用规范 5 列网格，`0` 键严格居中对齐 `2 / 5 / 8`；中文拼音组字时左下角 `123` 自动切换为分词符 `'`。
-- **中文智能拼音纠错、词库与联想优化**
-  - **纯本地零延迟拼音纠错（`PinyinSmartCorrector`）**：针对双手拇指手机打字内置四重纠错——防误触连击（过滤 `i/u/v` 重复与 `< 85ms` 抖动，同时保留 `hh`/`bb`/`mm` 等简拼连按）、双拇指错序自动换位（如 `nhiao → nihao`、`xain → xian`、`zhogn → zhong`、`shiu → shui`、`hoa → hao`）、拼音感知的边缘吸合（如 `w` + 误触 `i` 右缘自动吸合为 `wo`）及 `< 48ms` 瞬时擦键丢弃。
-  - **开箱即用的拼音默认配置 & 内置大词库**：首次启动自动为拼音开启联想预测（`PredictionSize = 30`）、3 句候选、`Learning`、`PartialFinal` / `Inner` / `InnerShort` / `NG_GN` / `VE_UE` 与 `QWERTY` 纠错；CI 打包自动内置中文维基 + 网络热词词库。
+- **中文拼音词库与开箱默认配置优化**
+  - **内置雾凇拼音日常词库（`rime-ice` + 网络热词）**：CI 构建自动拉取并编译 `rime-ice`（`base + ext` 约 87.6 万条日常现代汉语词条，按 `libime` 叠加打分机制校准为 `[-2.0, 0.0]` 温和词频偏置）与 `web-slang` 网络热词词库，替代百科专名噪点偏多的 `zhwiki`（同时将安装包体积缩减约 18.7 MB）。
+  - **开箱即用的拼音默认配置**：首次启动自动开启联想预测（`PredictionSize = 30`）、2 句整句候选、`Learning`、`Inner` / `InnerShort` / `NG_GN` / `VE_UE` 与原生 `QWERTY` 键盘纠错，兼顾顺滑整句与准确纠偏。
 - **跟手按键反馈 & 直觉输入手势**
   - **悬浮按键预览气泡 & 三态大小写**：默认开启带轻量动画的按键预览气泡与高对比按压反馈，Caps 键支持 `None → Once → Lock → None` 循环并动态适配字母显示。
   - **长按三选一弹窗**：长按字母键向上弹出横向 `[ 大写 | 副符号 | 小写 ]` 快速选择条（默认居中选中副符号）。
@@ -63,8 +63,10 @@
 - **日语（Anthy）& 英文（androidkeyboard）深度优化**
   - **日语实时候选 & `あ/ア` 假名切换**：首次检测到 `anthy` 启用时自动配置 `Multi segment immediate`、`NTriggersToShowCandWin = 1`、`PageSize = 10`、`ShowCandidatesLabel = False`；输入罗马音实时展开候选词，点击候选词直接确认上屏。底行 **`あ / ア`** 键在输入中按 `F7`/`F6` 即时互转片假名/平假名，空闲时切换平假名/片假名输入模式并同步更新键面（片假名模式下直出纯片假名、不自动转汉字）。
   - **英文词联想与智能词间空格**：首次启动自动为 `androidkeyboard` 开启 `EnableWordHint = True`、`EditorControlledWordHint = False`、`InsertSpace = True`、`PageSize = 10`，搜索框等场景同样提供单词补全（密码框保持保护），点选候选词后继续输入自动补空格。
-- **翻页式候选词栏、联想常驻 & 4 列无边框展开页**
+- **翻页式候选词栏、可点击悬浮拼音、长按操作卡片 & 4 列无边框展开页**
   - 去除冗余 `(拼音)` 注解与竖线分隔，组字时高亮首候选词；横向滑动支持受控**按页翻页**与分页懒加载（`fcitx.getCandidates`）。
+  - **悬浮拼音条直接点击定位光标**：组字时点击悬浮拼音的任意位置可直接将主题强调色光标移动到对应音节处改字或重选，并通过精确 L 形 `TOUCHABLE_INSETS_REGION` 保持右侧空白区域的点击穿透，不拦截底层 App 按钮。
+  - **窗内居中圆角候选词长按卡片**：长按候选词在键盘区内弹出自适应日夜主题的操作卡片（忘记候选词 / 置顶为自定义词组等），点击外部或操作项自动收起，告别系统原生 `PopupMenu` 主题割裂与越界问题。
   - 上屏选词后联想候选栏保持常驻，并在无组字（`preedit` 为空）状态下自动将右侧按钮切换为**收起键盘 `▾`**；组字中点击右侧 `∨` 进入宽松 4 列无边框展开候选网格，搭配底部 `[ ↑ | ↓ | ⌫ | 返回 ]` 操作条。
 - **圆角卡片式一步直达可锁定符号面板**
   - 点击 `符` / `?123` / `符号` 进入全新圆角卡片风格符号面板：左侧带蓝色指示条的高亮分类胶囊（`最近` / `中文` / `英文` / `表情` / `网络` / `数学` / `序号` / `箭头` / `特殊` / `全角`，空历史有友好提示），右侧浮起圆角符号卡片与底部圆角功能键，支持 **🔒 锁定连续输入**、上下翻页与长按连续退格。
@@ -108,7 +110,7 @@ cd fcitx5-android-mimiu
    - `SIGN_KEY_ALIAS`：密钥别名
    - `SIGN_KEY_PWD`：密钥库与密钥密码
 2. **手动构建**：进入 **Actions → Build & Release arm64-v8a APK → Run workflow** 下载 Artifact。
-3. **自动发版**：推送 `v*` 标签（例如 `git tag v0.1.3-c4 && git push origin v0.1.3-c4`），自动签名构建并发布 GitHub Release（附带 APK 与 `SHA256SUMS.txt`）。
+3. **自动发版**：推送 `v*` 标签（例如 `git tag v0.1.3-c5 && git push origin v0.1.3-c5`），自动签名构建并发布 GitHub Release（附带 APK 与 `SHA256SUMS.txt`）。
 
 ### 3. 本地命令行编译
 
@@ -117,7 +119,7 @@ cd fcitx5-android-mimiu
 
 - **JDK**：17 或 21
 - **Android SDK & NDK**：Platform / Build-Tools 35–36、CMake `3.31.6`、Android NDK（详见 [`build-logic/convention/src/main/kotlin/Versions.kt`](build-logic/convention/src/main/kotlin/Versions.kt)）
-- **系统构建依赖**：`extra-cmake-modules`、`gettext`（提供 `msgfmt`）
+- **系统构建依赖**：`extra-cmake-modules`、`gettext`（提供 `msgfmt`）；若需本地编译 `rime-ice` 词库另需 `libime-bin`（提供 `libime_pinyindict`）
 
 ```bash
 # 如需同时签名，可通过环境变量传入 SIGN_KEY_FILE / SIGN_KEY_ALIAS / SIGN_KEY_PWD

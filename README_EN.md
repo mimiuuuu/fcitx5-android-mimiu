@@ -52,9 +52,9 @@ Inspired by the **Baidu IME v12.7.5.1** 26-key layout and gesture ergonomics—s
   - Consistent 26-key layout across Chinese Pinyin, English, Japanese (`Anthy`), and Korean (`Hangul`) with `TopCenter` sub-symbols and compact vertically centered punctuation pairs (`,`/`!` & `.`/`?`).
   - Japanese adds the prolonged sound mark (`ー`) to the right of `L` on row 2 with a dedicated 6-key bottom row (`?123 | あ/ア | 、 | Space | 。 | ↵`); Korean uses `?123 | ☺ | , | Space | . | ↵`.
   - Aligned 5-column 9-key numpad (`0` strictly centered beneath `2 / 5 / 8`); in Chinese composing mode, bottom-left `123` dynamically becomes `'` (Pinyin separator).
-- **Smart Local Pinyin Typo Correction, Predictions & Bundled Dicts**
-  - **Zero-latency `PinyinSmartCorrector`**: four-stage local correction tailored for two-thumb mobile typing—anti-bounce filtering (drops impossible `i/u/v` doubles and `< 85ms` bounces while preserving intentional `hh`/`bb`/`mm` 简拼 double-taps), two-thumb transposition auto-fix (e.g. `nhiao → nihao`, `xain → xian`, `zhogn → zhong`, `shiu → shui`, `hoa → hao`), Pinyin-aware edge touch gravity (e.g. `w` + right edge of `i` snaps to `wo`), and `< 48ms` stray-key graze drop.
-  - **Out-of-the-box Pinyin defaults & dictionaries**: auto-enables predictions (`PredictionSize = 30`), 3-sentence candidates, `Learning`, `PartialFinal` / `Inner` / `InnerShort` / `NG_GN` / `VE_UE`, and `QWERTY` correction; CI bundles zhwiki + web-slang dictionaries.
+- **Everyday Chinese Pinyin Dictionaries & Out-of-the-Box Defaults**
+  - **Bundled `rime-ice` + `web-slang` dictionaries**: CI compiles ~876k curated everyday Chinese phrases from `rime-ice` (`base + ext`, with gentle additive weights in `[-2.0, 0.0]` calibrated for `libime`'s LM scoring) alongside `web-slang`, replacing noisy Wikipedia titles from `zhwiki` while cutting APK size by ~18.7 MB.
+  - **Tuned Pinyin defaults**: auto-enables predictions (`PredictionSize = 30`), 2-sentence candidates, `Learning`, `Inner` / `InnerShort` / `NG_GN` / `VE_UE`, and native `QWERTY` layout correction on first launch.
 - **Responsive Key Feedback & Intuitive Gestures**
   - **Animated key-press preview & 3-state Caps**: smooth floating preview bubble and crisp press highlight feedback; Caps cycles `None → Once → Lock → None` with dynamic letter sizing.
   - **Long-press 3-option popup bar**: `[ Upper | SubSymbol | Lower ]` horizontal selector (default focus centered on the sub-symbol).
@@ -64,8 +64,10 @@ Inspired by the **Baidu IME v12.7.5.1** 26-key layout and gesture ergonomics—s
 - **Japanese (`Anthy`) & English (`androidkeyboard`) Refinements**
   - **Japanese real-time candidates & `あ/ア` kana toggle**: auto-configures `anthy` on first enabled launch (`Multi segment immediate`, `NTriggersToShowCandWin = 1`, `PageSize = 10`, `ShowCandidatesLabel = False`), shows live candidates while typing Romaji, and commits cleanly on candidate tap. The dedicated **`あ / ア`** bottom-row key converts active preedit between Hiragana/Katakana (`F6`/`F7`) mid-composition and toggles idle Hiragana/Katakana mode cleanly.
   - **English word hints & smart spacing**: auto-configures `androidkeyboard` (`EnableWordHint = True`, `EditorControlledWordHint = False`, `InsertSpace = True`, `PageSize = 10`) so word suggestions work even in search bars (passwords remain protected) with automatic inter-word spacing after selecting candidates.
-- **Page-by-Page Candidate Bar, Persistent Predictions & 4-Column Expanded Grid**
+- **Page-by-Page Candidates, Touchable Preedit, In-Window Action Card & 4-Column Expanded Grid**
   - Comment-free candidates (no `(pinyin)` clutter, no vertical dividers) with blue primary highlight during composition, controlled one-page-per-swipe horizontal scrolling, and incremental `fcitx.getCandidates(offset, 32)` paging.
+  - **Tap-to-position cursor in floating preedit**: tap anywhere on the floating preedit bar to move the accent-colored cursor directly to that syllable for mid-sentence editing; uses an exact L-shaped `TOUCHABLE_INSETS_REGION` so transparent space to the right passes taps cleanly through to the app underneath.
+  - **In-window themed candidate long-press card**: long-pressing a candidate displays a centered rounded action card inside the keyboard bounds (forget word / pin as custom phrase) styled with the active day/night theme, replacing Android's native `PopupMenu`.
   - Keeps the candidate bar open for post-commit predictions and automatically turns the right-side button into **Hide Keyboard `▾`** when preedit is empty; tapping `∨` while composing opens the spacious 4-column borderless expanded grid with bottom `[ ↑ | ↓ | ⌫ | 返回 ]`.
 - **Rounded-Card 1-Step Lockable Symbol Panel**
   - Direct access from `符` / `?123` / `符号` with a redesigned rounded-card UI: accent-pill left sidebar (`最近`, `中文`, `英文`, `表情`, `网络`, `数学`, `序号`, `箭头`, `特殊`, `全角`, with empty-state hint), elevated rounded symbol cards, rounded bottom controls, lock toggle (`🔒`) for continuous entry, page up/down, and repeatable backspace.
@@ -109,11 +111,11 @@ Workflow: [`.github/workflows/build-arm64.yml`](.github/workflows/build-arm64.ym
    - `SIGN_KEY_ALIAS`: Key alias
    - `SIGN_KEY_PWD`: Store & key password
 2. **Manual build**: **Actions → Build & Release arm64-v8a APK → Run workflow**.
-3. **Automated release**: push any `v*` tag (e.g. `git tag v0.1.3-c4 && git push origin v0.1.3-c4`) to automatically build, generate `SHA256SUMS.txt`, and publish a GitHub Release.
+3. **Automated release**: push any `v*` tag (e.g. `git tag v0.1.3-c5 && git push origin v0.1.3-c5`) to automatically build, generate `SHA256SUMS.txt`, and publish a GitHub Release.
 
 ### 3. Local CLI Build
 
-Requires JDK 17+, Android SDK/NDK, CMake `3.31.6`, `extra-cmake-modules`, and `gettext` (see [`build-logic/convention/src/main/kotlin/Versions.kt`](build-logic/convention/src/main/kotlin/Versions.kt)):
+Requires JDK 17+, Android SDK/NDK, CMake `3.31.6`, `extra-cmake-modules`, `gettext`, and optionally `libime-bin` (`libime_pinyindict` for compiling `rime-ice.dict`; see [`build-logic/convention/src/main/kotlin/Versions.kt`](build-logic/convention/src/main/kotlin/Versions.kt)):
 
 ```bash
 ./gradlew :app:assembleRelease -PbuildABI=arm64-v8a
