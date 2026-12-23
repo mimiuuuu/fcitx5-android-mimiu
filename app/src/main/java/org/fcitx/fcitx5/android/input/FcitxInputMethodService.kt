@@ -11,6 +11,7 @@ import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Region
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
@@ -631,14 +632,40 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     private var inputViewLocation = intArrayOf(0, 0)
+    private var preeditLocation = intArrayOf(0, 0)
 
     override fun onComputeInsets(outInsets: Insets) {
         if (inputDeviceMgr.isVirtualKeyboard) {
-            inputView?.keyboardView?.getLocationInWindow(inputViewLocation)
+            val iv = inputView
+            iv?.keyboardView?.getLocationInWindow(inputViewLocation)
+            val kbdTop = inputViewLocation[1]
             outInsets.apply {
-                contentTopInsets = inputViewLocation[1]
-                visibleTopInsets = inputViewLocation[1]
-                touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE
+                contentTopInsets = kbdTop
+                visibleTopInsets = kbdTop
+                if (iv != null && iv.isPreeditVisible && iv.width > 0 && decorView.height > 0) {
+                    touchableRegion.set(0, kbdTop.coerceAtLeast(0), iv.width, decorView.height)
+                    var addedPreeditRegion = false
+                    for (target in iv.preeditTouchTargets) {
+                        if (target.visibility == View.VISIBLE && target.width > 0 && target.height > 0) {
+                            target.getLocationInWindow(preeditLocation)
+                            val left = preeditLocation[0].coerceAtLeast(0)
+                            val top = preeditLocation[1].coerceAtLeast(0)
+                            val right = (preeditLocation[0] + target.width).coerceAtMost(iv.width)
+                            val bottom = (preeditLocation[1] + target.height).coerceAtMost(decorView.height)
+                            if (right > left && bottom > top) {
+                                touchableRegion.op(left, top, right, bottom, Region.Op.UNION)
+                                addedPreeditRegion = true
+                            }
+                        }
+                    }
+                    touchableInsets = if (addedPreeditRegion) {
+                        Insets.TOUCHABLE_INSETS_REGION
+                    } else {
+                        Insets.TOUCHABLE_INSETS_VISIBLE
+                    }
+                } else {
+                    touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE
+                }
             }
         } else {
             val n = decorView.findViewById<View>(android.R.id.navigationBarBackground)?.height ?: 0

@@ -35,16 +35,71 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt update
-          sudo apt install -y extra-cmake-modules gettext
+          sudo apt install -y extra-cmake-modules gettext libime-bin
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Bundle modern Chinese Pinyin dictionaries (zhwiki + web-slang)
+      - name: Bundle everyday Chinese Pinyin dictionaries (rime-ice + web-slang)
         run: |
-          mkdir -p app/src/main/assets/usr/share/fcitx5/pinyin/dictionaries
-          curl -fSL -o app/src/main/assets/usr/share/fcitx5/pinyin/dictionaries/zhwiki-20261018.dict             "https://github.com/felixonmars/fcitx5-pinyin-zhwiki/releases/download/0.3.1/zhwiki-20261018.dict"
-          curl -fSL -o app/src/main/assets/usr/share/fcitx5/pinyin/dictionaries/web-slang-20261018.dict             "https://github.com/felixonmars/fcitx5-pinyin-zhwiki/releases/download/0.3.1/web-slang-20261018.dict"
+          mkdir -p app/src/main/assets/usr/share/fcitx5/pinyin/dictionaries /tmp/rime-ice
+          curl -fSL -o /tmp/rime-ice/base.dict.yaml \
+            "https://raw.githubusercontent.com/iDvel/rime-ice/main/cn_dicts/base.dict.yaml"
+          curl -fSL -o /tmp/rime-ice/ext.dict.yaml \
+            "https://raw.githubusercontent.com/iDvel/rime-ice/main/cn_dicts/ext.dict.yaml"
+          python3 - << 'PYEOF'
+          import math, re
+
+          entries = {}
+          valid_word = re.compile(r'^[\u4e00-\u9fff]{2,16}$')
+          valid_py = re.compile(r"^[a-z]+('[a-z]+)+$")
+
+          for path, default_w in (
+              ('/tmp/rime-ice/base.dict.yaml', 100),
+              ('/tmp/rime-ice/ext.dict.yaml', 10),
+          ):
+              in_body = False
+              with open(path, 'r', encoding='utf-8') as f:
+                  for raw in f:
+                      line = raw.strip()
+                      if not in_body:
+                          if line == '...':
+                              in_body = True
+                          continue
+                      if not line or line.startswith('#'):
+                          continue
+                      parts = line.split('\t')
+                      if len(parts) < 2:
+                          continue
+                      word = parts[0].strip()
+                      py = "'".join(parts[1].strip().lower().split())
+                      if not valid_word.match(word) or not valid_py.match(py):
+                          continue
+                      if len(word) != py.count("'") + 1:
+                          continue
+                      w = default_w
+                      if len(parts) >= 3 and parts[2].strip():
+                          try:
+                              w = max(int(float(parts[2].strip())), 1)
+                          except ValueError:
+                              w = default_w
+                      key = (word, py)
+                      if key not in entries or w > entries[key]:
+                          entries[key] = w
+
+          with open('/tmp/rime-ice/rime-ice.txt', 'w', encoding='utf-8') as out:
+              for (word, py), w in entries.items():
+                  # libime adds dict weight ON TOP of zh_CN.lm score (OOV penalty is already -7.78).
+                  # Map rime-ice frequency w into a gentle additive offset in [-2.0, 0.0]:
+                  # w >= 100000 -> 0.0, w = 1000 -> -0.8, w = 100 (ext) -> -1.2, w = 1 -> -2.0
+                  score = max(-2.0, min(0.0, (math.log10(w) - 5.0) * 0.4))
+                  out.write(f"{word}\t{py}\t{score:.4f}\n")
+          print(f"Converted {len(entries)} rime-ice phrases")
+          PYEOF
+          libime_pinyindict /tmp/rime-ice/rime-ice.txt \
+            app/src/main/assets/usr/share/fcitx5/pinyin/dictionaries/rime-ice.dict
+          curl -fSL -o app/src/main/assets/usr/share/fcitx5/pinyin/dictionaries/web-slang-20261018.dict \
+            "https://github.com/felixonmars/fcitx5-pinyin-zhwiki/releases/download/0.3.1/web-slang-20261018.dict"
           ls -lh app/src/main/assets/usr/share/fcitx5/pinyin/dictionaries/
 
       - name: Build arm64-v8a Release APK

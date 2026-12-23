@@ -5,13 +5,18 @@
 
 package org.fcitx.fcitx5.android.input
 
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.text.TextUtils
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsets
-import android.widget.PopupMenu
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.core.text.bold
-import androidx.core.text.buildSpannedString
-import androidx.core.text.color
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Job
@@ -24,10 +29,18 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.data.theme.ThemePrefs
-import org.fcitx.fcitx5.android.utils.item
+import org.fcitx.fcitx5.android.utils.alpha
 import org.fcitx.fcitx5.android.utils.navbarFrameHeight
-import splitties.resources.styledColor
+import org.fcitx.fcitx5.android.utils.pressHighlightDrawable
+import splitties.dimensions.dp
+import splitties.views.backgroundColor
+import splitties.views.dsl.constraintlayout.centerInParent
+import splitties.views.dsl.constraintlayout.lParams
+import splitties.views.dsl.constraintlayout.matchConstraints
+import splitties.views.dsl.core.add
+import splitties.views.dsl.core.matchParent
 import splitties.views.dsl.core.withTheme
+import splitties.views.dsl.core.wrapContent
 import kotlin.math.max
 
 abstract class BaseInputView(
@@ -62,6 +75,7 @@ abstract class BaseInputView(
                     setupFcitxEventHandler()
                 }
             } else {
+                dismissCandidateActionMenu()
                 eventHandlerJob?.cancel()
                 eventHandlerJob = null
             }
@@ -71,37 +85,121 @@ abstract class BaseInputView(
         fcitx.runIfReady { triggerCandidateAction(idx, actionIdx) }
     }
 
-    private var candidateActionMenu: PopupMenu? = null
+    private var candidateActionOverlay: FrameLayout? = null
+    private var candidateActionJob: Job? = null
+
+    protected open val candidateMenuAnchorView: View
+        get() = this
 
     val themedContext = context.withTheme(R.style.Theme_InputViewTheme)
 
+    private fun removeCandidateActionOverlay() {
+        candidateActionOverlay?.let { overlay ->
+            (overlay.parent as? ViewGroup)?.removeView(overlay)
+        }
+        candidateActionOverlay = null
+    }
+
+    fun dismissCandidateActionMenu() {
+        candidateActionJob?.cancel()
+        candidateActionJob = null
+        removeCandidateActionOverlay()
+    }
+
     fun showCandidateActionMenu(idx: Int, text: String, view: View) {
-        candidateActionMenu?.dismiss()
-        candidateActionMenu = null
-        service.lifecycleScope.launch {
+        dismissCandidateActionMenu()
+        candidateActionJob = service.lifecycleScope.launch {
             val actions = fcitx.runOnReady { getCandidateActions(idx) }
-            if (actions.isEmpty()) return@launch
+            if (actions.isEmpty() || !isAttachedToWindow || !handleEvents) return@launch
+            removeCandidateActionOverlay()
             InputFeedbacks.hapticFeedback(view, longPress = true)
-            candidateActionMenu = PopupMenu(themedContext, view).apply {
-                menu.add(buildSpannedString {
-                    bold {
-                        color(context.styledColor(android.R.attr.colorAccent)) {
-                            append(text)
-                        }
-                    }
-                }).apply {
-                    isEnabled = false
+
+            val card = LinearLayout(themedContext).apply {
+                orientation = LinearLayout.VERTICAL
+                minimumWidth = dp(180)
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                elevation = dp(8f)
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(12f)
+                    setColor(theme.popupBackgroundColor)
+                    setStroke(dp(1), theme.dividerColor.alpha(0.55f))
                 }
+                isClickable = true
+
+                addView(
+                    TextView(themedContext).apply {
+                        this.text = text
+                        setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
+                        setTypeface(null, Typeface.BOLD)
+                        setTextColor(theme.accentKeyBackgroundColor)
+                        gravity = Gravity.CENTER
+                        maxLines = 2
+                        ellipsize = TextUtils.TruncateAt.END
+                        setPadding(dp(8), dp(4), dp(8), dp(8))
+                    },
+                    LinearLayout.LayoutParams(matchParent, wrapContent)
+                )
+
                 actions.forEach { action ->
-                    menu.item(action.text) {
-                        triggerCandidateAction(idx, action.id)
-                    }
+                    addView(
+                        TextView(themedContext).apply {
+                            this.text = action.text
+                            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14.5f)
+                            setTextColor(theme.popupTextColor)
+                            gravity = Gravity.CENTER
+                            setPadding(dp(12), dp(10), dp(12), dp(10))
+                            background = GradientDrawable().apply {
+                                cornerRadius = dp(8f)
+                                setColor(theme.altKeyBackgroundColor)
+                            }
+                            clipToOutline = true
+                            foreground = pressHighlightDrawable(theme.keyPressHighlightColor)
+                            setOnClickListener {
+                                dismissCandidateActionMenu()
+                                triggerCandidateAction(idx, action.id)
+                            }
+                        },
+                        LinearLayout.LayoutParams(matchParent, wrapContent).apply {
+                            topMargin = dp(6)
+                        }
+                    )
                 }
-                setOnDismissListener {
-                    candidateActionMenu = null
-                }
-                show()
             }
+
+            val overlay = FrameLayout(themedContext).apply {
+                backgroundColor = if (theme.isDark) 0x52000000 else 0x2E000000
+                isClickable = true
+                isFocusable = false
+                setOnClickListener { dismissCandidateActionMenu() }
+                addView(
+                    card,
+                    FrameLayout.LayoutParams(wrapContent, wrapContent, Gravity.CENTER).apply {
+                        marginStart = dp(24)
+                        marginEnd = dp(24)
+                    }
+                )
+            }
+
+            candidateActionOverlay = overlay
+            val anchor = candidateMenuAnchorView
+            if (anchor === this@BaseInputView) {
+                add(overlay, lParams(matchParent, matchParent) {
+                    centerInParent()
+                })
+            } else {
+                val anchorId = if (anchor.id != View.NO_ID) {
+                    anchor.id
+                } else {
+                    View.generateViewId().also { anchor.id = it }
+                }
+                add(overlay, lParams(matchConstraints, matchConstraints) {
+                    topToTop = anchorId
+                    bottomToBottom = anchorId
+                    startToStart = anchorId
+                    endToEnd = anchorId
+                })
+            }
+            overlay.bringToFront()
         }
     }
 
@@ -142,7 +240,15 @@ abstract class BaseInputView(
         }
     }
 
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility != VISIBLE) {
+            dismissCandidateActionMenu()
+        }
+    }
+
     override fun onDetachedFromWindow() {
+        dismissCandidateActionMenu()
         handleEvents = false
         super.onDetachedFromWindow()
     }

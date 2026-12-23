@@ -7,7 +7,6 @@ package org.fcitx.fcitx5.android.input.keyboard
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
-import android.os.SystemClock
 import android.util.TypedValue
 import android.view.View
 import androidx.annotation.Keep
@@ -15,10 +14,8 @@ import androidx.core.view.allViews
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.Action
 import org.fcitx.fcitx5.android.core.InputMethodEntry
-import org.fcitx.fcitx5.android.core.FcitxKeyMapping
 import org.fcitx.fcitx5.android.core.KeyState
 import org.fcitx.fcitx5.android.core.KeyStates
-import org.fcitx.fcitx5.android.core.ScancodeMapping
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreference
 import org.fcitx.fcitx5.android.data.theme.Theme
@@ -173,19 +170,6 @@ class TextKeyboard(
         altTextKeys.associateBy { it.existingOrNewId }
     }
 
-    private val letterKeyByChar: Map<Char, KeyView> by lazy {
-        buildMap {
-            altTextKeys.forEach { kv ->
-                val def = kv.def as? KeyDef.Appearance.AltText ?: return@forEach
-                if (def.displayText.length == 1 && def.displayText[0].isLetter()) {
-                    put(def.displayText[0].lowercaseChar(), kv)
-                }
-            }
-        }
-    }
-
-    private val pinyinCorrector = PinyinSmartCorrector()
-
     private var capsState: CapsState = CapsState.None
     private var langMode: LangMode = LangMode.Chinese
     private var currentIme: InputMethodEntry? = null
@@ -277,10 +261,7 @@ class TextKeyboard(
         when (action) {
             is KeyAction.BottomLeftSwitchAction -> {
                 transformed = when {
-                    langMode == LangMode.Chinese && !isPreeditEmpty -> {
-                        pinyinCorrector.reset()
-                        KeyAction.FcitxKeyAction("'")
-                    }
+                    langMode == LangMode.Chinese && !isPreeditEmpty -> KeyAction.FcitxKeyAction("'")
                     langMode == LangMode.Japanese || langMode == LangMode.Korean ->
                         KeyAction.PickerSwitchAction(org.fcitx.fcitx5.android.input.picker.PickerWindow.Key.Symbol)
                     else -> KeyAction.LayoutSwitchAction(NumberKeyboard.Name)
@@ -300,30 +281,7 @@ class TextKeyboard(
                     } else {
                         when (capsState) {
                             CapsState.None -> {
-                                if (isSingleLetter && langMode == LangMode.Chinese) {
-                                    val rawCh = action.act[0].lowercaseChar()
-                                    val kv = letterKeyByChar[rawCh]
-                                    val relX = if (kv != null && kv.width > 0) kv.lastTouchX / kv.width else 0.5f
-                                    val relY = if (kv != null && kv.height > 0) kv.lastTouchY / kv.height else 0.5f
-                                    when (val decision = pinyinCorrector.processKey(rawCh, SystemClock.uptimeMillis(), relX, relY)) {
-                                        is PinyinSmartCorrector.Decision.Drop -> return
-                                        is PinyinSmartCorrector.Decision.Send -> {
-                                            val chStr = decision.ch.toString()
-                                            transformed = action.copy(
-                                                act = chStr,
-                                                code = ScancodeMapping.charToScancode(decision.ch)
-                                            )
-                                        }
-                                        is PinyinSmartCorrector.Decision.Transpose -> {
-                                            transformed = KeyAction.TransposeLastKeyAction(
-                                                decision.first.toString(),
-                                                decision.second.toString()
-                                            )
-                                        }
-                                    }
-                                } else {
-                                    transformed = action.copy(act = action.act.lowercase())
-                                }
+                                transformed = action.copy(act = action.act.lowercase())
                             }
                             CapsState.Once -> {
                                 transformed = action.copy(
@@ -353,15 +311,6 @@ class TextKeyboard(
                     transformed = KeyAction.ToggleJpKanaAction
                 }
             }
-            is KeyAction.SymAction -> {
-                when (action.sym.sym) {
-                    FcitxKeyMapping.FcitxKey_BackSpace -> pinyinCorrector.onBackspace()
-                    FcitxKeyMapping.FcitxKey_space,
-                    FcitxKeyMapping.FcitxKey_Return -> pinyinCorrector.reset()
-                }
-            }
-            is KeyAction.CommitAction,
-            is KeyAction.ClearAllTextAction -> pinyinCorrector.reset()
             is KeyAction.CapsAction -> switchCapsState(action.lock)
             else -> {}
         }
@@ -370,7 +319,6 @@ class TextKeyboard(
 
     override fun onAttach() {
         super.onAttach()
-        pinyinCorrector.reset()
         capsState = CapsState.None
         updateCapsButtonIcon()
         applyTextSidePadding()
@@ -387,9 +335,6 @@ class TextKeyboard(
     }
 
     override fun onPreeditEmptyStateUpdate(empty: Boolean) {
-        if (empty) {
-            pinyinCorrector.reset()
-        }
         if (isPreeditEmpty == empty) return
         isPreeditEmpty = empty
         updateBottomLeftKey()
@@ -413,7 +358,6 @@ class TextKeyboard(
     }
 
     override fun onInputMethodUpdate(ime: InputMethodEntry) {
-        pinyinCorrector.reset()
         currentIme = ime
         langMode = detectLangMode(ime)
         if (capsState != CapsState.None) {

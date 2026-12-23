@@ -14,7 +14,6 @@ import org.fcitx.fcitx5.android.core.FcitxKeyMapping
 import org.fcitx.fcitx5.android.core.InputMethodEntry
 import org.fcitx.fcitx5.android.core.KeyStates
 import org.fcitx.fcitx5.android.core.KeySym
-import org.fcitx.fcitx5.android.core.ScancodeMapping
 import org.fcitx.fcitx5.android.daemon.launchOnReady
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.input.broadcast.InputBroadcaster
@@ -42,7 +41,6 @@ import org.fcitx.fcitx5.android.input.keyboard.KeyAction.SpaceSwipeLangSwitchAct
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.SymAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.ToggleCnEnAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.ToggleJpKanaAction
-import org.fcitx.fcitx5.android.input.keyboard.KeyAction.TransposeLastKeyAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction.UnicodeAction
 import org.fcitx.fcitx5.android.input.picker.PickerWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindowManager
@@ -157,19 +155,6 @@ class CommonKeyActionListener :
                 is FcitxKeyAction -> service.postFcitxJob {
                     sendKey(action.act, action.states.states, action.code)
                     refreshAnthyCandidatesIfReady()
-                }
-                is TransposeLastKeyAction -> service.postFcitxJob {
-                    sendKey(KeySym(FcitxKeyMapping.FcitxKey_BackSpace), KeyStates.Virtual)
-                    sendKey(
-                        action.first,
-                        KeyStates.Virtual.states,
-                        ScancodeMapping.charToScancode(action.first[0])
-                    )
-                    sendKey(
-                        action.second,
-                        KeyStates.Virtual.states,
-                        ScancodeMapping.charToScancode(action.second[0])
-                    )
                 }
                 is SymAction -> service.postFcitxJob {
                     if (action.sym.sym == FcitxKeyMapping.FcitxKey_BackSpace) {

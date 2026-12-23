@@ -211,6 +211,15 @@ class InputView(
 
     val keyboardView: View
 
+    override val candidateMenuAnchorView: View
+        get() = keyboardView
+
+    val preeditTouchTargets: List<View>
+        get() = preedit.ui.touchTargets
+
+    val isPreeditVisible: Boolean
+        get() = preedit.ui.visible
+
     private val heightOverlay: KeyboardHeightOverlay by lazy {
         KeyboardHeightOverlay(themedContext, theme) {
             keyboardHeightBasePx()
@@ -371,9 +380,9 @@ class InputView(
                 cfg.getOrCreate("PredictionSize").value = "30"
                 cfg.getOrCreate("BackspaceBehaviorOnPrediction").value = "Clear candidates & backspace"
                 cfg.getOrCreate("Learning").value = "True"
-                cfg.getOrCreate("Number of sentence").value = "3"
+                cfg.getOrCreate("Number of sentence").value = "2"
                 val fuzzy = cfg.getOrCreate("Fuzzy")
-                fuzzy.getOrCreate("PartialFinal").value = "True"
+                fuzzy.getOrCreate("PartialFinal").value = "False"
                 fuzzy.getOrCreate("Inner").value = "True"
                 fuzzy.getOrCreate("InnerShort").value = "True"
                 fuzzy.getOrCreate("NG_GN").value = "True"
@@ -436,6 +445,7 @@ class InputView(
      * called when [InputView] is about to show, or restart
      */
     fun startInput(info: EditorInfo, capFlags: CapabilityFlags, restarting: Boolean = false) {
+        dismissCandidateActionMenu()
         hideHeightResizeOverlay()
         hideWidthResizeOverlay()
         broadcaster.onStartInput(info, capFlags)

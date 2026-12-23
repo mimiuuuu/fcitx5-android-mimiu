@@ -70,10 +70,8 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
     @Volatile
     var repeatPaused = false
     private var repeatJob: Job? = null
-    var lastTouchX = 0f
-        private set
-    var lastTouchY = 0f
-        private set
+    private var lastTouchX = 0f
+    private var lastTouchY = 0f
 
     var swipeEnabled = false
     var swipeRepeatEnabled = false

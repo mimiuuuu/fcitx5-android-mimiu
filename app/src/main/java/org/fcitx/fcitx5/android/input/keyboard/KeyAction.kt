@@ -53,5 +53,4 @@ sealed class KeyAction {
 
     data object BottomLeftSwitchAction : KeyAction()
 
-    data class TransposeLastKeyAction(val first: String, val second: String) : KeyAction()
 }
