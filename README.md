@@ -53,9 +53,10 @@
   - 9 键数字键盘采用规范 5 列网格，`0` 键严格居中对齐 `2 / 5 / 8`；中文拼音组字时左下角 `123` 自动切换为分词符 `'`。
 - **中文拼音词库与开箱默认配置优化**
   - **内置雾凇拼音日常词库（`rime-ice` + 网络热词）**：CI 构建自动拉取并编译 `rime-ice`（`base + ext` 约 87.6 万条日常现代汉语词条，按 `libime` 叠加打分机制校准为 `[-2.0, 0.0]` 温和词频偏置）与 `web-slang` 网络热词词库，替代百科专名噪点偏多的 `zhwiki`（同时将安装包体积缩减约 18.7 MB）。
-  - **开箱即用的拼音默认配置**：首次启动自动开启联想预测（`PredictionSize = 30`）、2 句整句候选、`Learning`、`Inner` / `InnerShort` / `NG_GN` / `VE_UE` 与原生 `QWERTY` 键盘纠错，兼顾顺滑整句与准确纠偏。
+  - **开箱即用的拼音默认配置**：首次启动自动开启联想预测（`PredictionSize = 30`）、3 句整句候选、`WordCandidateLimit = 30`、`LongWordLengthLimit = 2`（输入 3 个音节即可联想补全长词）、`Learning`、`PartialFinal` / `Inner` / `InnerShort` / `NG_GN` / `VE_UE` 与原生 `QWERTY` 键盘纠错，兼顾顺滑整句与准确纠偏。
 - **跟手按键反馈 & 直觉输入手势**
-  - **悬浮按键预览气泡 & 三态大小写**：默认开启带轻量动画的按键预览气泡与高对比按压反馈，Caps 键支持 `None → Once → Lock → None` 循环并动态适配字母显示。
+  - **悬浮按键预览气泡 & 两态大写锁定**：默认开启带轻量动画的按键预览气泡与高对比按压反馈，Caps 键采用 `None ↔ Lock` 两态开关（单击锁定连续大写、再点解锁，中英文通用）并动态放大字母显示。
+  - **Android 14+ 密码框与收起稳定性加固**：在密码/敏感输入框内跳过系统 IME 子类型同步并捕获异常，收起键盘时仅在存在未提交组合文本时才调用 `finishComposingText()`，避免密码框与 WebView 焦点闪烁或意外断连。
   - **长按三选一弹窗**：长按字母键向上弹出横向 `[ 大写 | 副符号 | 小写 ]` 快速选择条（默认居中选中副符号）。
   - **字母键上滑**：直接上屏顶部副符号（处于组字状态时先平滑确认当前候选再输入符号）。
   - **空格左右滑动切语言 & `中/英` 键**：横向滑动空格键在已启用的中 / 日 / 韩输入法间切换；拼音组字中途点 `中/英` 自动将已键入 ASCII 字母原样上屏。
@@ -110,7 +111,7 @@ cd fcitx5-android-mimiu
    - `SIGN_KEY_ALIAS`：密钥别名
    - `SIGN_KEY_PWD`：密钥库与密钥密码
 2. **手动构建**：进入 **Actions → Build & Release arm64-v8a APK → Run workflow** 下载 Artifact。
-3. **自动发版**：推送 `v*` 标签（例如 `git tag v0.1.3-c5 && git push origin v0.1.3-c5`），自动签名构建并发布 GitHub Release（附带 APK 与 `SHA256SUMS.txt`）。
+3. **自动发版**：推送 `v*` 标签（例如 `git tag v0.1.3-c6 && git push origin v0.1.3-c6`），自动签名构建并发布 GitHub Release（附带 APK 与 `SHA256SUMS.txt`）。
 
 ### 3. 本地命令行编译
 

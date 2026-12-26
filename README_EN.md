@@ -54,9 +54,10 @@ Inspired by the **Baidu IME v12.7.5.1** 26-key layout and gesture ergonomics—s
   - Aligned 5-column 9-key numpad (`0` strictly centered beneath `2 / 5 / 8`); in Chinese composing mode, bottom-left `123` dynamically becomes `'` (Pinyin separator).
 - **Everyday Chinese Pinyin Dictionaries & Out-of-the-Box Defaults**
   - **Bundled `rime-ice` + `web-slang` dictionaries**: CI compiles ~876k curated everyday Chinese phrases from `rime-ice` (`base + ext`, with gentle additive weights in `[-2.0, 0.0]` calibrated for `libime`'s LM scoring) alongside `web-slang`, replacing noisy Wikipedia titles from `zhwiki` while cutting APK size by ~18.7 MB.
-  - **Tuned Pinyin defaults**: auto-enables predictions (`PredictionSize = 30`), 2-sentence candidates, `Learning`, `Inner` / `InnerShort` / `NG_GN` / `VE_UE`, and native `QWERTY` layout correction on first launch.
+  - **Tuned Pinyin defaults**: auto-enables predictions (`PredictionSize = 30`), 3-sentence candidates, `WordCandidateLimit = 30`, `LongWordLengthLimit = 2` (partial long-word completion from 3 syllables), `Learning`, `PartialFinal` / `Inner` / `InnerShort` / `NG_GN` / `VE_UE`, and native `QWERTY` layout correction on first launch.
 - **Responsive Key Feedback & Intuitive Gestures**
-  - **Animated key-press preview & 3-state Caps**: smooth floating preview bubble and crisp press highlight feedback; Caps cycles `None → Once → Lock → None` with dynamic letter sizing.
+  - **Animated key-press preview & 2-state Caps Lock**: smooth floating preview bubble and crisp press highlight feedback; Caps uses a direct `None ↔ Lock` toggle (tap once for continuous uppercase across EN/CN, tap again to unlock) with dynamic letter sizing.
+  - **Android 14+ password & dismiss stability**: skips system IME subtype sync inside password/sensitive fields with guarded error handling, and only calls `finishComposingText()` on keyboard hide when composing text is non-empty to prevent WebView/password-field flicker.
   - **Long-press 3-option popup bar**: `[ Upper | SubSymbol | Lower ]` horizontal selector (default focus centered on the sub-symbol).
   - **Swipe-up on letter keys**: commits the `TopCenter` sub-symbol immediately (cleanly committing active preedit first if composing).
   - **Spacebar left/right swipe & `中/英` key**: switches active languages (`CN / JP / KR`), while `中/英` commits raw ASCII letters cleanly when toggling to English mid-composition.
@@ -111,7 +112,7 @@ Workflow: [`.github/workflows/build-arm64.yml`](.github/workflows/build-arm64.ym
    - `SIGN_KEY_ALIAS`: Key alias
    - `SIGN_KEY_PWD`: Store & key password
 2. **Manual build**: **Actions → Build & Release arm64-v8a APK → Run workflow**.
-3. **Automated release**: push any `v*` tag (e.g. `git tag v0.1.3-c5 && git push origin v0.1.3-c5`) to automatically build, generate `SHA256SUMS.txt`, and publish a GitHub Release.
+3. **Automated release**: push any `v*` tag (e.g. `git tag v0.1.3-c6 && git push origin v0.1.3-c6`) to automatically build, generate `SHA256SUMS.txt`, and publish a GitHub Release.
 
 ### 3. Local CLI Build
 
