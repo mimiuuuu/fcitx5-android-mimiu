@@ -30,7 +30,7 @@ class TextKeyboard(
     theme: Theme
 ) : BaseKeyboard(context, theme, Layout) {
 
-    enum class CapsState { None, Once, Lock }
+    enum class CapsState { None, Lock }
 
     enum class LangMode { Chinese, English, Japanese, Korean }
 
@@ -273,22 +273,12 @@ class TextKeyboard(
             is KeyAction.FcitxKeyAction -> when (source) {
                 KeyActionListener.Source.Keyboard -> {
                     val isSingleLetter = action.act.length == 1 && action.act[0].isLetter()
-                    if (isSingleLetter && langMode == LangMode.Chinese && capsState != CapsState.None) {
+                    if (isSingleLetter && langMode == LangMode.Chinese && capsState == CapsState.Lock) {
                         transformed = KeyAction.CommitAction(action.act.uppercase())
-                        if (capsState == CapsState.Once) {
-                            resetCapsState()
-                        }
                     } else {
                         when (capsState) {
                             CapsState.None -> {
                                 transformed = action.copy(act = action.act.lowercase())
-                            }
-                            CapsState.Once -> {
-                                transformed = action.copy(
-                                    act = action.act.uppercase(),
-                                    states = KeyStates(KeyState.Virtual, KeyState.Shift)
-                                )
-                                resetCapsState()
                             }
                             CapsState.Lock -> {
                                 transformed = action.copy(
@@ -300,9 +290,6 @@ class TextKeyboard(
                     }
                 }
                 KeyActionListener.Source.Popup -> {
-                    if (capsState == CapsState.Once) {
-                        resetCapsState()
-                    }
                     transformed = KeyAction.CommitAction(action.act)
                 }
             }
@@ -311,7 +298,7 @@ class TextKeyboard(
                     transformed = KeyAction.ToggleJpKanaAction
                 }
             }
-            is KeyAction.CapsAction -> switchCapsState(action.lock)
+            is KeyAction.CapsAction -> switchCapsState()
             else -> {}
         }
         super.onAction(transformed, source)
@@ -405,27 +392,11 @@ class TextKeyboard(
         super.onPopupAction(newAction)
     }
 
-    private fun switchCapsState(lock: Boolean = false) {
-        capsState =
-            if (lock) {
-                when (capsState) {
-                    CapsState.Lock -> CapsState.None
-                    else -> CapsState.Lock
-                }
-            } else {
-                when (capsState) {
-                    CapsState.None -> CapsState.Once
-                    CapsState.Once -> CapsState.Lock
-                    CapsState.Lock -> CapsState.None
-                }
-            }
-        updateCapsButtonIcon()
-        updateAlphabetKeys()
-    }
-
-    private fun resetCapsState() {
-        if (capsState == CapsState.None) return
-        capsState = CapsState.None
+    private fun switchCapsState() {
+        capsState = when (capsState) {
+            CapsState.None -> CapsState.Lock
+            CapsState.Lock -> CapsState.None
+        }
         updateCapsButtonIcon()
         updateAlphabetKeys()
     }
@@ -434,7 +405,6 @@ class TextKeyboard(
         caps.img.apply {
             imageResource = when (capsState) {
                 CapsState.None -> R.drawable.ic_capslock_none
-                CapsState.Once -> R.drawable.ic_capslock_once
                 CapsState.Lock -> R.drawable.ic_capslock_lock
             }
         }

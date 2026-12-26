@@ -48,6 +48,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.core.CapabilityFlag
 import org.fcitx.fcitx5.android.core.CapabilityFlags
 import org.fcitx.fcitx5.android.core.FcitxAPI
 import org.fcitx.fcitx5.android.core.FcitxEvent
@@ -312,12 +313,21 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 handleDeleteSurrounding(before, after)
             }
             is FcitxEvent.IMChangeEvent -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+                    !capabilityFlags.has(CapabilityFlag.Password) &&
+                    !capabilityFlags.has(CapabilityFlag.Sensitive)
+                ) {
                     val im = event.data.uniqueName
-                    val subtype = SubtypeManager.subtypeOf(im) ?: return
-                    skipNextSubtypeChange = im
-                    // [^1]: notify system that input method subtype has changed
-                    switchInputMethod(InputMethodUtil.componentName, subtype)
+                    SubtypeManager.subtypeOf(im)?.let { subtype ->
+                        skipNextSubtypeChange = im
+                        // [^1]: notify system that input method subtype has changed
+                        runCatching {
+                            switchInputMethod(InputMethodUtil.componentName, subtype)
+                        }.onFailure {
+                            skipNextSubtypeChange = null
+                            Timber.w(it, "Failed to sync input method subtype")
+                        }
+                    }
                 }
                 if (inputDeviceMgr.evaluateOnInputMethodActivate()) {
                     showStatusIcon(StatusIconMapping.fromEntry(event.data))
@@ -1115,7 +1125,9 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         decorLocationUpdated = false
         inputDeviceMgr.onFinishInputView()
         currentInputConnection?.apply {
-            finishComposingText()
+            if (composing.isNotEmpty()) {
+                finishComposingText()
+            }
             monitorCursorAnchor(false)
         }
         resetComposingState()

@@ -39,7 +39,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val needNotifications = bool("need_notifications", true)
         val androidKeyboardDefaultsApplied = bool("androidkeyboard_defaults_applied", false)
         val anthyDefaultsApplied = bool("anthy_defaults_v2", false)
-        val pinyinDefaultsApplied = bool("pinyin_defaults_v3", false)
+        val pinyinDefaultsApplied = bool("pinyin_defaults_v4", false)
     }
 
     inner class Advanced : ManagedPreferenceCategory(R.string.advanced, sharedPreferences) {
