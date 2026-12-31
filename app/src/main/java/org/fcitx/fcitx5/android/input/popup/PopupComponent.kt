@@ -74,7 +74,7 @@ class PopupComponent :
     private val popupRadius by lazy {
         context.dp(ThemeManager.prefs.keyRadius.getValue()).toFloat()
     }
-    private val hideThreshold = 55L
+    private val hideThreshold = 25L
     private val popupShowInterpolator = DecelerateInterpolator(1.8f)
     private val popupHideInterpolator = AccelerateInterpolator(1.5f)
 
@@ -162,7 +162,7 @@ class PopupComponent :
             .scaleX(1f)
             .scaleY(1f)
             .translationY(0f)
-            .setDuration(75L)
+            .setDuration(45L)
             .setInterpolator(popupShowInterpolator)
             .start()
     }
@@ -283,7 +283,7 @@ class PopupComponent :
             .scaleX(0.92f)
             .scaleY(0.92f)
             .translationY(context.dp(4f))
-            .setDuration(90L)
+            .setDuration(45L)
             .setInterpolator(popupHideInterpolator)
             .withEndAction {
                 if (showingEntryUi[viewId] === popup) {

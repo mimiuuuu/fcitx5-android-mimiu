@@ -68,6 +68,9 @@ open class PreeditUi(
 
     @SuppressLint("ClickableViewAccessibility")
     private val upView = createTextView().apply {
+        if (paddingTop == 0 && paddingBottom == 0) {
+            setPadding(paddingLeft, ctx.dp(5), paddingRight, ctx.dp(5))
+        }
         var downX = 0f
         var downY = 0f
         setOnTouchListener { v, event ->

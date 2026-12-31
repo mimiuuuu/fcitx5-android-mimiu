@@ -23,6 +23,7 @@ import org.fcitx.fcitx5.android.core.FcitxEvent
 import org.fcitx.fcitx5.android.daemon.FcitxConnection
 import org.fcitx.fcitx5.android.daemon.launchOnReady
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
+import org.fcitx.fcitx5.android.utils.DeviceUtil
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceProvider
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
@@ -340,6 +341,12 @@ class InputView(
 
     private suspend fun applySmartAddonDefaults(fcitxApi: FcitxAPI) {
         val internal = AppPrefs.getInstance().internal
+        if (!internal.vivoWorkaroundV2Applied.getValue()) {
+            if (DeviceUtil.isVivoOriginOS) {
+                advancedPrefs.vivoKeypressWorkaround.setValue(true)
+            }
+            internal.vivoWorkaroundV2Applied.setValue(true)
+        }
         if (!internal.androidKeyboardDefaultsApplied.getValue()) {
             runCatching {
                 val raw = fcitxApi.getAddonConfig("androidkeyboard")

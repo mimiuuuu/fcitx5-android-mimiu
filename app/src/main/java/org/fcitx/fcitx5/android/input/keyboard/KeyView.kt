@@ -158,7 +158,7 @@ abstract class KeyView(ctx: Context, val theme: Theme, val def: KeyDef.Appearanc
         } else if (bordered && borderStroke) {
             StateListDrawable().apply {
                 setEnterFadeDuration(0)
-                setExitFadeDuration(110)
+                setExitFadeDuration(55)
                 addState(
                     intArrayOf(android.R.attr.state_pressed),
                     borderedKeyBackgroundDrawable(
@@ -170,7 +170,7 @@ abstract class KeyView(ctx: Context, val theme: Theme, val def: KeyDef.Appearanc
         } else {
             StateListDrawable().apply {
                 setEnterFadeDuration(0)
-                setExitFadeDuration(110)
+                setExitFadeDuration(55)
                 addState(
                     intArrayOf(android.R.attr.state_pressed),
                     // use mask drawable as highlight directly
@@ -195,7 +195,7 @@ abstract class KeyView(ctx: Context, val theme: Theme, val def: KeyDef.Appearanc
                 .scaleX(0.94f)
                 .scaleY(0.94f)
                 .translationY(dp(0.8f))
-                .setDuration(45L)
+                .setDuration(25L)
                 .setInterpolator(PRESS_IN_INTERPOLATOR)
                 .start()
         } else {
@@ -203,7 +203,7 @@ abstract class KeyView(ctx: Context, val theme: Theme, val def: KeyDef.Appearanc
                 .scaleX(1f)
                 .scaleY(1f)
                 .translationY(0f)
-                .setDuration(120L)
+                .setDuration(65L)
                 .setInterpolator(PRESS_OUT_INTERPOLATOR)
                 .start()
         }

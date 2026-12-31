@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.data.InputFeedbacks
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.input.keyboard.CustomGestureView.OnGestureListener
+import kotlin.math.abs
 
 open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
 
@@ -70,6 +71,8 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
     @Volatile
     var repeatPaused = false
     private var repeatJob: Job? = null
+    private var downTouchX = 0f
+    private var downTouchY = 0f
     private var lastTouchX = 0f
     private var lastTouchY = 0f
 
@@ -114,10 +117,12 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
     }
 
     private fun pointInView(x: Float, y: Float): Boolean {
-        return -touchSlop <= x &&
-                -touchSlop <= y &&
-                x < (width + touchSlop) &&
-                y < (height + touchSlop)
+        val hSlop = touchSlop * 2.2f
+        val vSlop = touchSlop * 1.5f
+        return -hSlop <= x &&
+                -vSlop <= y &&
+                x < (width + hSlop) &&
+                y < (height + vSlop)
     }
 
     private fun resetState() {
@@ -153,6 +158,8 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 if (!isEnabled) return false
+                downTouchX = x
+                downTouchY = y
                 lastTouchX = x
                 lastTouchY = y
                 drawableHotspotChanged(x, y)
@@ -207,7 +214,9 @@ open class CustomGestureView(ctx: Context) : FrameLayout(ctx) {
                 }
                 InputFeedbacks.hapticFeedback(this, longPress = true, keyUp = true)
                 dispatchGestureEvent(GestureType.Up, event.x, event.y)
-                val shouldPerformClick = !(touchMovedOutside ||
+                val cancelledByOutside = touchMovedOutside &&
+                        (!swipeEnabled || abs(y - downTouchY) > height * 1.5f || abs(x - downTouchX) > width * 2.2f)
+                val shouldPerformClick = !(cancelledByOutside ||
                         longPressTriggered ||
                         repeatStarted ||
                         swipeRepeatTriggered ||

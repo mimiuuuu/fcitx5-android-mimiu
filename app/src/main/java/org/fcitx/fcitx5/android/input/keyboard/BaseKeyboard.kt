@@ -469,14 +469,27 @@ abstract class BaseKeyboard(
     }
 
     private fun findTargetChild(x: Float, y: Float): View? {
-        val y0 = y.roundToInt()
+        if (bounds.height() <= 0 || keyRows.isEmpty()) return null
+        val y0 = y.roundToInt().coerceIn(0, bounds.height() - 1)
         // assume all rows have equal height
         val row = keyRows.getOrNull(y0 * keyRows.size / bounds.height()) ?: return null
         val x1 = x.roundToInt() + bounds.left
         val y1 = y0 + bounds.top
-        return row.children.find {
-            if (it !is KeyView || it.visibility != View.VISIBLE) false else it.bounds.contains(x1, y1)
-        }
+        row.children.find {
+            it is KeyView && it.visibility == View.VISIBLE && it.isEnabled && it.bounds.contains(x1, y1)
+        }?.let { return it }
+        // Fallback when touch lands in the narrow gap between keys
+        return row.children
+            .filterIsInstance<KeyView>()
+            .filter { it.visibility == View.VISIBLE && it.isEnabled && it.width > 0 }
+            .minByOrNull { kv ->
+                val b = kv.bounds
+                when {
+                    x1 < b.left -> b.left - x1
+                    x1 > b.right -> x1 - b.right
+                    else -> 0
+                }
+            }
     }
 
     private fun transformMotionEventToChild(
@@ -509,6 +522,14 @@ abstract class BaseKeyboard(
         if (vivoKeypressWorkaround) {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    if (touchTarget.isNotEmpty()) {
+                        touchTarget.forEach { (_, stale) ->
+                            stale.dispatchTouchEvent(
+                                transformMotionEventToChild(stale, event, MotionEvent.ACTION_CANCEL, 0)
+                            )
+                        }
+                        touchTarget.clear()
+                    }
                     val target = findTargetChild(event.x, event.y) ?: return false
                     touchTarget[event.getPointerId(0)] = target
                     target.dispatchTouchEvent(
@@ -555,13 +576,15 @@ abstract class BaseKeyboard(
                     return true
                 }
                 MotionEvent.ACTION_CANCEL -> {
-                    val i = event.actionIndex
-                    val pid = event.getPointerId(i)
-                    val target = touchTarget[pid] ?: return false
-                    target.dispatchTouchEvent(
-                        transformMotionEventToChild(target, event, MotionEvent.ACTION_CANCEL, i)
-                    )
-                    touchTarget.remove(pid)
+                    if (event.pointerCount > 0) {
+                        touchTarget.forEach { (pid, target) ->
+                            val idx = event.findPointerIndex(pid).takeIf { it >= 0 } ?: 0
+                            target.dispatchTouchEvent(
+                                transformMotionEventToChild(target, event, MotionEvent.ACTION_CANCEL, idx)
+                            )
+                        }
+                    }
+                    touchTarget.clear()
                     return true
                 }
             }

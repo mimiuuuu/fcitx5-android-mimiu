@@ -40,6 +40,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val androidKeyboardDefaultsApplied = bool("androidkeyboard_defaults_applied", false)
         val anthyDefaultsApplied = bool("anthy_defaults_v2", false)
         val pinyinDefaultsApplied = bool("pinyin_defaults_v4", false)
+        val vivoWorkaroundV2Applied = bool("vivo_workaround_v2", false)
     }
 
     inner class Advanced : ManagedPreferenceCategory(R.string.advanced, sharedPreferences) {
@@ -49,8 +50,7 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
         val vivoKeypressWorkaround = switch(
             R.string.vivo_keypress_workaround,
             "vivo_keypress_workaround",
-            // there's some feedback that this workaround is no longer necessary on Origin OS 4, which based on Android 14
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE && DeviceUtil.isVivoOriginOS
+            DeviceUtil.isVivoOriginOS
         )
         val ignoreSystemWindowInsets = switch(
             R.string.ignore_system_window_insets, "ignore_system_window_insets", false
