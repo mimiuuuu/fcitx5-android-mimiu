@@ -56,7 +56,7 @@ Inspired by the **Baidu IME v12.7.5.1** 26-key layout and gesture ergonomics—s
   - **Bundled `rime-ice` + `web-slang` dictionaries**: CI compiles ~876k curated everyday Chinese phrases from `rime-ice` (`base + ext`, with gentle additive weights in `[-2.0, 0.0]` calibrated for `libime`'s LM scoring) alongside `web-slang`, replacing noisy Wikipedia titles from `zhwiki` while cutting APK size by ~18.7 MB.
   - **Tuned Pinyin defaults**: auto-enables predictions (`PredictionSize = 30`), 3-sentence candidates, `WordCandidateLimit = 30`, `LongWordLengthLimit = 2` (partial long-word completion from 3 syllables), `Learning`, `PartialFinal` / `Inner` / `InnerShort` / `NG_GN` / `VE_UE`, and native `QWERTY` layout correction on first launch.
 - **Responsive Key Feedback & Intuitive Gestures**
-  - **Animated key-press preview & 2-state Caps Lock**: smooth floating preview bubble and crisp press highlight feedback; Caps uses a direct `None ↔ Lock` toggle (tap once for continuous uppercase across EN/CN, tap again to unlock) with dynamic letter sizing.
+  - **Snappy touch animations, anti-drop touch handling & 2-state Caps Lock**: tightened press (`25ms/65ms`), highlight fade (`55ms`), and preview bubble (`45ms`) timings; widened fast-typing thumb drift tolerance while preserving long slide-away cancel; enables `vivoKeypressWorkaround` across OriginOS (including Android 14+) with key-gap fallback and full multi-touch `ACTION_CANCEL` cleanup; Caps uses a direct `None ↔ Lock` toggle across EN/CN with dynamic letter sizing.
   - **Android 14+ password & dismiss stability**: skips system IME subtype sync inside password/sensitive fields with guarded error handling, and only calls `finishComposingText()` on keyboard hide when composing text is non-empty to prevent WebView/password-field flicker.
   - **Long-press 3-option popup bar**: `[ Upper | SubSymbol | Lower ]` horizontal selector (default focus centered on the sub-symbol).
   - **Swipe-up on letter keys**: commits the `TopCenter` sub-symbol immediately (cleanly committing active preedit first if composing).
@@ -67,7 +67,7 @@ Inspired by the **Baidu IME v12.7.5.1** 26-key layout and gesture ergonomics—s
   - **English word hints & smart spacing**: auto-configures `androidkeyboard` (`EnableWordHint = True`, `EditorControlledWordHint = False`, `InsertSpace = True`, `PageSize = 10`) so word suggestions work even in search bars (passwords remain protected) with automatic inter-word spacing after selecting candidates.
 - **Page-by-Page Candidates, Touchable Preedit, In-Window Action Card & 4-Column Expanded Grid**
   - Comment-free candidates (no `(pinyin)` clutter, no vertical dividers) with blue primary highlight during composition, controlled one-page-per-swipe horizontal scrolling, and incremental `fcitx.getCandidates(offset, 32)` paging.
-  - **Tap-to-position cursor in floating preedit**: tap anywhere on the floating preedit bar to move the accent-colored cursor directly to that syllable for mid-sentence editing; uses an exact L-shaped `TOUCHABLE_INSETS_REGION` so transparent space to the right passes taps cleanly through to the app underneath.
+  - **Tap-to-position cursor in floating preedit**: adds `5dp` vertical touch padding for easier thumb tapping; tap anywhere on the floating preedit bar to move the accent-colored cursor directly to that syllable for mid-sentence editing, using an exact L-shaped `TOUCHABLE_INSETS_REGION` so transparent space to the right passes taps cleanly through to the app underneath.
   - **In-window themed candidate long-press card**: long-pressing a candidate displays a centered rounded action card inside the keyboard bounds (forget word / pin as custom phrase) styled with the active day/night theme, replacing Android's native `PopupMenu`.
   - Keeps the candidate bar open for post-commit predictions and automatically turns the right-side button into **Hide Keyboard `▾`** when preedit is empty; tapping `∨` while composing opens the spacious 4-column borderless expanded grid with bottom `[ ↑ | ↓ | ⌫ | 返回 ]`.
 - **Rounded-Card 1-Step Lockable Symbol Panel**
@@ -112,7 +112,7 @@ Workflow: [`.github/workflows/build-arm64.yml`](.github/workflows/build-arm64.ym
    - `SIGN_KEY_ALIAS`: Key alias
    - `SIGN_KEY_PWD`: Store & key password
 2. **Manual build**: **Actions → Build & Release arm64-v8a APK → Run workflow**.
-3. **Automated release**: push any `v*` tag (e.g. `git tag v0.1.3-c6 && git push origin v0.1.3-c6`) to automatically build, generate `SHA256SUMS.txt`, and publish a GitHub Release.
+3. **Automated release**: push any `v*` tag (e.g. `git tag v0.1.3-c7 && git push origin v0.1.3-c7`) to automatically build, generate `SHA256SUMS.txt`, and publish a GitHub Release.
 
 ### 3. Local CLI Build
 
